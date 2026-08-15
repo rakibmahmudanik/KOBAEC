@@ -1,0 +1,229 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { DocumentType } from "@prisma/client";
+
+import { prisma } from "@/lib/prisma";
+import { membershipApplicationSchema, fieldErrors } from "@/lib/validations";
+import { generateApplicationReference } from "@/lib/identifiers";
+import { uploadFile } from "@/lib/storage";
+import { sendEmail, emailTemplates } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getRequestMeta } from "@/lib/session";
+import { writeAudit } from "@/lib/audit";
+
+export type ActionState = {
+  ok: boolean;
+  message?: string;
+  errors?: Record<string, string[]>;
+  reference?: string;
+};
+
+/** Document slots the application form collects, and whether each is mandatory. */
+const DOCUMENT_SLOTS: { field: string; type: DocumentType; label: string; required: boolean }[] = [
+  { field: "doc_trade_license", type: "TRADE_LICENSE", label: "Trade licence", required: true },
+  { field: "doc_tin", type: "TIN_CERTIFICATE", label: "TIN certificate", required: false },
+  { field: "doc_company_reg", type: "COMPANY_REGISTRATION", label: "Company registration", required: false },
+  { field: "doc_owner_nid", type: "OWNER_NID", label: "Owner NID", required: true },
+  { field: "doc_owner_passport", type: "OWNER_PASSPORT", label: "Owner passport", required: false },
+  { field: "doc_office_photo", type: "OFFICE_PHOTO", label: "Office photographs", required: false },
+];
+
+/**
+ * Public membership application intake.
+ *
+ * Runs unauthenticated, so it is rate-limited by IP and every uploaded file is
+ * re-validated server-side. The application is stored as a snapshot — approving
+ * it later creates the Agency record from this data, so an edit to the agency
+ * afterwards never rewrites what was actually submitted.
+ */
+export async function submitMembershipApplication(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const { ipAddress } = await getRequestMeta();
+
+  const limit = await checkRateLimit(`application:${ipAddress ?? "unknown"}`, {
+    max: 5,
+    windowMs: 60 * 60 * 1000,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      message:
+        "Too many applications submitted from this connection. Try again in an hour, or contact the secretariat.",
+    };
+  }
+
+  const parsed = membershipApplicationSchema.safeParse(
+    Object.fromEntries(formData.entries()),
+  );
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Some details need correcting before this can be submitted.",
+      errors: fieldErrors(parsed.error),
+    };
+  }
+
+  const data = parsed.data;
+
+  // Block duplicates: one live application per email, and reject emails that
+  // already belong to an approved member.
+  const [existingApp, existingAgency] = await Promise.all([
+    prisma.membershipApplication.findFirst({
+      where: {
+        email: data.email,
+        status: { in: ["SUBMITTED", "UNDER_REVIEW", "DOCUMENTS_REQUIRED", "INTERVIEW_REQUIRED", "EXECUTIVE_REVIEW"] },
+        deletedAt: null,
+      },
+      select: { referenceNumber: true },
+    }),
+    prisma.agency.findFirst({
+      where: { email: data.email, deletedAt: null },
+      select: { membershipId: true },
+    }),
+  ]);
+
+  if (existingAgency) {
+    return {
+      ok: false,
+      message: `An agency is already registered with this email under membership ${existingAgency.membershipId}. Sign in instead, or contact the secretariat.`,
+    };
+  }
+
+  if (existingApp) {
+    return {
+      ok: false,
+      message: `An application from this email is already in review (reference ${existingApp.referenceNumber}). The secretariat will be in touch.`,
+    };
+  }
+
+  // Validate required documents before creating anything.
+  const uploads: { type: DocumentType; file: File }[] = [];
+  for (const slot of DOCUMENT_SLOTS) {
+    const file = formData.get(slot.field);
+    if (file instanceof File && file.size > 0) {
+      uploads.push({ type: slot.type, file });
+    } else if (slot.required) {
+      return {
+        ok: false,
+        message: `${slot.label} is required.`,
+        errors: { [slot.field]: [`${slot.label} is required`] },
+      };
+    }
+  }
+
+  const referenceNumber = await generateApplicationReference();
+
+  const application = await prisma.membershipApplication.create({
+    data: {
+      referenceNumber,
+      status: "SUBMITTED",
+      submittedAt: new Date(),
+      agencyName: data.agencyName,
+      legalName: data.legalName,
+      yearEstablished: data.yearEstablished,
+      tradeLicenseNo: data.tradeLicenseNo,
+      tinNumber: data.tinNumber || null,
+      companyRegNo: data.companyRegNo || null,
+      officeAddress: data.officeAddress,
+      city: data.city,
+      district: data.district || null,
+      website: data.website || null,
+      facebookUrl: data.facebookUrl || null,
+      email: data.email,
+      phone: data.phone,
+      ownerName: data.ownerName,
+      ownerNid: data.ownerNid || null,
+      ownerPassport: data.ownerPassport || null,
+      ownerPhone: data.ownerPhone,
+      ownerEmail: data.ownerEmail,
+      requestedType: data.requestedType,
+    },
+  });
+
+  // Uploads happen after the record exists so a storage failure leaves an
+  // application the secretariat can chase rather than losing the submission.
+  const failed: string[] = [];
+  for (const upload of uploads) {
+    try {
+      const buffer = Buffer.from(await upload.file.arrayBuffer());
+      const stored = await uploadFile(`applications/${application.id}`, {
+        name: upload.file.name,
+        size: upload.file.size,
+        type: upload.file.type,
+        buffer,
+      });
+
+      await prisma.agencyDocument.create({
+        data: {
+          applicationId: application.id,
+          type: upload.type,
+          title: upload.type.replace(/_/g, " ").toLowerCase(),
+          fileKey: stored.key,
+          fileName: stored.fileName,
+          fileSize: stored.fileSize,
+          mimeType: stored.mimeType,
+          status: "PENDING_REVIEW",
+        },
+      });
+    } catch (error) {
+      console.error("[applications] upload failed", { type: upload.type, error });
+      failed.push(upload.type);
+    }
+  }
+
+  await writeAudit({
+    userId: null,
+    action: "CREATE",
+    entityType: "MembershipApplication",
+    entityId: application.id,
+    entityLabel: data.agencyName,
+    description: `Membership application ${referenceNumber} submitted by ${data.agencyName}`,
+  });
+
+  const template = emailTemplates.applicationSubmitted(data.agencyName, referenceNumber);
+  void sendEmail({ to: data.email, subject: template.subject, html: template.html });
+
+  revalidatePath("/admin/applications");
+
+  redirect(`/apply/submitted?ref=${referenceNumber}${failed.length ? "&partial=1" : ""}`);
+}
+
+/** Public status lookup by reference number + email. */
+export async function lookupApplicationStatus(reference: string, email: string) {
+  return prisma.membershipApplication.findFirst({
+    where: {
+      referenceNumber: reference.trim().toUpperCase(),
+      email: email.trim().toLowerCase(),
+      deletedAt: null,
+    },
+    select: {
+      referenceNumber: true,
+      agencyName: true,
+      status: true,
+      submittedAt: true,
+      decidedAt: true,
+      decisionNote: true,
+      rejectionReason: true,
+      interviewScheduledAt: true,
+      agency: { select: { membershipId: true, slug: true } },
+      documents: {
+        where: { deletedAt: null },
+        select: { id: true, type: true, status: true, reviewNote: true },
+      },
+      reviews: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          toStatus: true,
+          comment: true,
+          createdAt: true,
+        },
+      },
+    },
+  });
+}

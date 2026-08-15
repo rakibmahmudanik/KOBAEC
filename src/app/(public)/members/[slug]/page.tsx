@@ -1,0 +1,294 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Globe,
+  Facebook,
+  ShieldCheck,
+  Calendar,
+  ArrowLeft,
+} from "lucide-react";
+
+import { prisma } from "@/lib/prisma";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/misc";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { formatDate } from "@/lib/utils";
+
+export const revalidate = 120;
+
+/** Public projection — only fields an agency has agreed to publish. */
+async function getAgency(slug: string) {
+  return prisma.agency.findFirst({
+    where: { slug, deletedAt: null, isPubliclyListed: true, membershipId: { not: null } },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      city: true,
+      district: true,
+      officeAddress: true,
+      phone: true,
+      email: true,
+      website: true,
+      facebookUrl: true,
+      logoUrl: true,
+      publicBio: true,
+      servicesOffered: true,
+      membershipId: true,
+      status: true,
+      standingStatus: true,
+      memberSince: true,
+      yearEstablished: true,
+      memberships: {
+        where: { deletedAt: null },
+        orderBy: { expiryDate: "desc" },
+        take: 1,
+        select: { type: true, expiryDate: true, status: true },
+      },
+    },
+  });
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const agency = await getAgency(slug);
+  if (!agency) return { title: "Agency not found" };
+
+  return {
+    title: agency.name,
+    description: `${agency.name} — KOBAEC member agency ${agency.membershipId}, based in ${agency.city}. Verify current membership status and contact details.`,
+  };
+}
+
+export default async function AgencyProfilePage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const agency = await getAgency(slug);
+  if (!agency) notFound();
+
+  const membership = agency.memberships[0];
+  const isActive = agency.status === "ACTIVE";
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+      <Link
+        href="/members"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to directory
+      </Link>
+
+      {/* Status warnings come before anything else on the page. */}
+      {agency.status === "SUSPENDED" && (
+        <Alert variant="destructive" className="mb-6" title="This membership is suspended">
+          This agency is currently suspended from KOBAEC and is not authorised to present
+          itself as a member in good standing.
+        </Alert>
+      )}
+      {agency.status === "EXPIRED" && (
+        <Alert variant="warning" className="mb-6" title="This membership has expired">
+          The agency&apos;s membership term has lapsed and renewal is not yet complete.
+        </Alert>
+      )}
+
+      <Card>
+        <CardContent className="p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+              <Building2 className="size-8" aria-hidden="true" />
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusBadge status={agency.status} />
+                <StatusBadge status={agency.standingStatus} />
+                {membership?.type && (
+                  <StatusBadge status={membership.type} showIcon={false} />
+                )}
+              </div>
+
+              <h1 className="mt-2 text-2xl font-semibold tracking-tight">{agency.name}</h1>
+
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                <MapPin className="size-4" aria-hidden="true" />
+                {agency.officeAddress}
+                {agency.district ? `, ${agency.district}` : ""}
+              </p>
+
+              <p className="mt-3 font-mono text-sm font-medium">{agency.membershipId}</p>
+            </div>
+
+            <Button asChild variant="outline" className="shrink-0">
+              <Link href={`/verify?id=${agency.membershipId}`}>
+                <ShieldCheck className="size-4" />
+                Verify this agency
+              </Link>
+            </Button>
+          </div>
+
+          {agency.publicBio && (
+            <p className="mt-6 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
+              {agency.publicBio}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardContent className="p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Contact
+            </h2>
+
+            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+              <ContactRow icon={Phone} label="Phone">
+                <a href={`tel:${agency.phone}`} className="hover:text-primary">
+                  {agency.phone}
+                </a>
+              </ContactRow>
+              <ContactRow icon={Mail} label="Email">
+                <a href={`mailto:${agency.email}`} className="break-all hover:text-primary">
+                  {agency.email}
+                </a>
+              </ContactRow>
+              {agency.website && (
+                <ContactRow icon={Globe} label="Website">
+                  <a
+                    href={agency.website}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="break-all hover:text-primary"
+                  >
+                    {agency.website.replace(/^https?:\/\//, "")}
+                  </a>
+                </ContactRow>
+              )}
+              {agency.facebookUrl && (
+                <ContactRow icon={Facebook} label="Facebook">
+                  <a
+                    href={agency.facebookUrl}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="break-all hover:text-primary"
+                  >
+                    Facebook page
+                  </a>
+                </ContactRow>
+              )}
+            </dl>
+
+            {agency.servicesOffered.length > 0 && (
+              <>
+                <h2 className="mt-7 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                  Services
+                </h2>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {agency.servicesOffered.map((service) => (
+                    <li
+                      key={service}
+                      className="rounded-full border border-border px-3 py-1 text-xs"
+                    >
+                      {service}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              Membership
+            </h2>
+
+            <dl className="mt-4 space-y-4 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Membership ID</dt>
+                <dd className="mt-0.5 font-mono font-medium">{agency.membershipId}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Status</dt>
+                <dd className="mt-1">
+                  <StatusBadge status={agency.status} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Good standing</dt>
+                <dd className="mt-1">
+                  <StatusBadge status={agency.standingStatus} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Member since</dt>
+                <dd className="mt-0.5 flex items-center gap-1.5">
+                  <Calendar className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                  {agency.memberSince
+                    ? formatDate(agency.memberSince, { month: "long", year: "numeric" })
+                    : "—"}
+                </dd>
+              </div>
+              {isActive && membership?.expiryDate && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Valid until</dt>
+                  <dd className="mt-0.5">{formatDate(membership.expiryDate)}</dd>
+                </div>
+              )}
+              {agency.yearEstablished && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Agency established</dt>
+                  <dd className="mt-0.5">{agency.yearEstablished}</dd>
+                </div>
+              )}
+            </dl>
+
+            <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+              KOBAEC publishes membership status only. Listing here is not a guarantee of
+              any specific admission or visa outcome.{" "}
+              <Link href="/contact?subject=complaint" className="font-medium text-primary hover:underline">
+                Report a concern
+              </Link>
+              .
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function ContactRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ElementType;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex gap-2.5">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 text-sm">{children}</dd>
+      </div>
+    </div>
+  );
+}

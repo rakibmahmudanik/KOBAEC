@@ -1,0 +1,1789 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// KOBAEC Platform — Prisma schema
+// Korea–Bangladesh Association of Education Consultancies
+//
+// Conventions
+//   • cuid() primary keys
+//   • createdAt / updatedAt on every table
+//   • deletedAt for soft-deletable records (queries must filter it)
+//   • @@index on every foreign key used in list queries
+//   • Money stored as Decimal(12,2); currency held on the row
+//   • Historical/legal records (acceptances, audit, disciplinary) are
+//     append-only by policy — never updated in place
+// ═══════════════════════════════════════════════════════════════════════════
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ENUMS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Top-level system role. Fine-grained control comes from Permission grants.
+enum SystemRole {
+  SUPER_ADMIN
+  ADMIN
+  EXECUTIVE
+  AGENCY_OWNER
+  AGENCY_STAFF
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DISABLED
+}
+
+/// Seats on the KOBAEC executive committee.
+enum ExecutivePositionType {
+  PRESIDENT
+  VICE_PRESIDENT
+  GENERAL_SECRETARY
+  JOINT_SECRETARY
+  TREASURER
+  EXECUTIVE_MEMBER
+}
+
+/// Roles an agency owner can assign to their own staff.
+enum AgencyStaffRole {
+  MANAGER
+  CONSULTANT
+  DOCUMENTATION_OFFICER
+  ADMISSION_OFFICER
+  FINANCE_STAFF
+}
+
+enum AgencyStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  TERMINATED
+  EXPIRED
+}
+
+enum MembershipType {
+  GENERAL
+  ASSOCIATE
+  FOUNDING
+  HONORARY
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  TERMINATED
+  RENEWAL_DUE
+  RENEWAL_PENDING
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  DOCUMENTS_REQUIRED
+  INTERVIEW_REQUIRED
+  EXECUTIVE_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum DocumentType {
+  TRADE_LICENSE
+  TIN_CERTIFICATE
+  COMPANY_REGISTRATION
+  OWNER_NID
+  OWNER_PASSPORT
+  OFFICE_PHOTO
+  BANK_STATEMENT
+  VAT_CERTIFICATE
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING_REVIEW
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+/// Computed by the good-standing engine; may be overridden by an admin.
+enum StandingStatus {
+  GOOD_STANDING
+  ATTENTION_REQUIRED
+  UNDER_REVIEW
+  SUSPENDED
+  TERMINATED
+}
+
+enum PolicyCategory {
+  CODE_OF_CONDUCT
+  STUDENT_RECRUITMENT
+  ADVERTISEMENT
+  FINANCIAL
+  REFUND
+  STUDENT_TRANSFER
+  DOCUMENT_ETHICS
+  UNIVERSITY_COMMUNICATION
+  MEMBER_CONDUCT
+  COMPLAINT
+  DISCIPLINARY
+  GENERAL
+}
+
+enum PolicyStatus {
+  DRAFT
+  PUBLISHED
+  SUPERSEDED
+  ARCHIVED
+}
+
+enum AnnouncementPriority {
+  URGENT
+  IMPORTANT
+  GENERAL
+  INFORMATION
+}
+
+enum AnnouncementCategory {
+  EMBASSY
+  IMMIGRATION
+  UNIVERSITY
+  VISA
+  ORGANIZATION
+  MEETING
+  POLICY
+  MEMBERSHIP
+}
+
+enum AudienceScope {
+  ALL_MEMBERS
+  EXECUTIVE_ONLY
+  ADMINS_ONLY
+  SPECIFIC_AGENCIES
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+  MEMBER_TO_ADMIN
+  EXECUTIVE_COMMITTEE
+}
+
+enum ComplaintCategory {
+  STUDENT_POACHING
+  FALSE_ADVERTISEMENT
+  PAYMENT_DISPUTE
+  MEMBER_MISCONDUCT
+  UNIVERSITY_ISSUE
+  POLICY_VIOLATION
+  DOCUMENT_FRAUD
+  STUDENT_TRANSFER_ISSUE
+  OTHER
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  EVIDENCE_REQUESTED
+  INVESTIGATION
+  HEARING
+  DECISION_PENDING
+  RESOLVED
+  CLOSED
+  DISMISSED
+}
+
+enum ComplaintSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum DisciplinaryActionType {
+  NOTICE
+  FIRST_WARNING
+  FINAL_WARNING
+  TEMPORARY_SUSPENSION
+  MEMBERSHIP_TERMINATION
+}
+
+enum DisciplinaryStatus {
+  ACTIVE
+  APPEALED
+  OVERTURNED
+  SERVED
+  EXPIRED
+}
+
+enum AppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  HEARING_SCHEDULED
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum MeetingType {
+  GENERAL
+  EXECUTIVE
+  EMERGENCY
+  COMMITTEE
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  POSTPONED
+}
+
+enum AttendanceStatus {
+  ATTENDING
+  NOT_ATTENDING
+  MAYBE
+  NO_RESPONSE
+  ATTENDED
+  ABSENT
+}
+
+enum VoteType {
+  POLICY
+  RESOLUTION
+  EXECUTIVE_ELECTION
+  GENERAL_SURVEY
+}
+
+enum VoteStatus {
+  DRAFT
+  SCHEDULED
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum ResultVisibility {
+  ALWAYS
+  AFTER_CLOSE
+  ADMIN_ONLY
+}
+
+enum ProgramLevel {
+  KLP
+  EAP
+  BACHELOR
+  MASTERS
+  PHD
+}
+
+enum PartnerStatus {
+  OFFICIAL_PARTNER
+  APPLIED_THROUGH_AGENCY
+  NOT_PARTNER
+  BLACKLISTED
+}
+
+enum VisaCategory {
+  D4_VISA
+  D2_VISA
+  VISA_ISSUANCE_NUMBER
+  E_VISA
+  EMBASSY_PROCEDURES
+  IMMIGRATION
+  PART_TIME_WORK
+  VISA_EXTENSION
+  CHANGE_OF_STATUS
+  REQUIRED_DOCUMENTS
+}
+
+enum LibraryCategory {
+  KOBAEC_POLICIES
+  MEMBERSHIP_DOCUMENTS
+  AGREEMENTS
+  STUDENT_TEMPLATES
+  UNIVERSITY_DOCUMENTS
+  MEETING_MINUTES
+  OFFICIAL_LETTERS
+  COMPLAINT_FORMS
+  ORGANIZATION_FORMS
+}
+
+enum NotificationType {
+  ANNOUNCEMENT_PUBLISHED
+  MESSAGE_RECEIVED
+  POLICY_PUBLISHED
+  POLICY_ACKNOWLEDGEMENT_REQUIRED
+  COMPLAINT_UPDATE
+  VOTE_OPENED
+  VOTE_CLOSING_SOON
+  MEETING_CREATED
+  MEETING_REMINDER
+  RENEWAL_DUE
+  MEMBERSHIP_APPROVED
+  MEMBERSHIP_REJECTED
+  WARNING_ISSUED
+  DOCUMENT_EXPIRING
+  APPLICATION_STATUS_CHANGED
+  DISCUSSION_REPLY
+  MENTION
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum PaymentType {
+  MEMBERSHIP_FEE
+  RENEWAL_FEE
+  APPLICATION_FEE
+  PENALTY
+  EVENT_FEE
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  VERIFIED
+  REJECTED
+  REFUNDED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  REJECT
+  SUSPEND
+  REINSTATE
+  TERMINATE
+  LOGIN
+  LOGIN_FAILED
+  LOGOUT
+  PERMISSION_CHANGE
+  ROLE_CHANGE
+  PASSWORD_CHANGE
+  TWO_FACTOR_ENABLED
+  TWO_FACTOR_DISABLED
+  EXPORT
+  DOWNLOAD
+  PUBLISH
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// IDENTITY, ACCESS CONTROL & SECURITY
+// ═══════════════════════════════════════════════════════════════════════════
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  name          String
+  phone         String?
+  avatarUrl     String?
+  systemRole    SystemRole @default(AGENCY_STAFF)
+  status        UserStatus @default(PENDING_VERIFICATION)
+
+  // Two-factor authentication (TOTP). Mandatory for staff/executive roles.
+  twoFactorEnabled     Boolean   @default(false)
+  twoFactorSecret      String?
+  twoFactorConfirmedAt DateTime?
+  backupCodes          String[]  @default([])
+
+  // Agency linkage — null for KOBAEC staff/executive accounts
+  agencyId String?
+  agency   Agency? @relation("AgencyUsers", fields: [agencyId], references: [id], onDelete: SetNull)
+
+  lastLoginAt DateTime?
+  locale      String    @default("en")
+  timezone    String    @default("Asia/Dhaka")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // ── relations ────────────────────────────────────────────────────────────
+  accounts            Account[]
+  sessions            Session[]
+  loginHistory        LoginHistory[]
+  permissionGrants    PermissionGrant[]
+  executivePositions  ExecutivePosition[]
+  ownedAgency         Agency?                 @relation("AgencyOwner")
+  staffProfile        AgencyStaff?
+  submittedApps       MembershipApplication[] @relation("ApplicationSubmitter")
+  reviewedApps        ApplicationReview[]
+  uploadedDocs        AgencyDocument[]        @relation("DocumentUploader")
+  reviewedDocs        AgencyDocument[]        @relation("DocumentReviewer")
+  authoredPolicies    PolicyVersion[]         @relation("PolicyAuthor")
+  policyAcceptances   PolicyAcceptance[]
+  authoredAnnounce    Announcement[]          @relation("AnnouncementAuthor")
+  announcementReads   AnnouncementRead[]
+  conversationMembers ConversationMember[]
+  sentMessages        Message[]
+  discussions         Discussion[]
+  discussionComments  DiscussionComment[]
+  filedComplaints     Complaint[]             @relation("ComplaintFiler")
+  assignedComplaints  Complaint[]             @relation("ComplaintAssignee")
+  complaintUpdates    ComplaintUpdate[]
+  issuedActions       DisciplinaryAction[]    @relation("DisciplinaryIssuer")
+  submittedAppeals    Appeal[]                @relation("AppealSubmitter")
+  decidedAppeals      Appeal[]                @relation("AppealDecider")
+  createdMeetings     Meeting[]               @relation("MeetingOrganizer")
+  meetingAttendance   MeetingAttendee[]
+  createdVotes        Vote[]                  @relation("VoteCreator")
+  voteResponses       VoteResponse[]
+  authoredArticles    VisaArticle[]           @relation("ArticleAuthor")
+  uploadedLibraryDocs LibraryDocument[]       @relation("LibraryUploader")
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  verifiedPayments    Payment[]               @relation("PaymentVerifier")
+  registeredStudents  StudentRegistration[]   @relation("StudentRegistrar")
+
+  @@index([agencyId])
+  @@index([systemRole, status])
+  @@index([email])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+/// OAuth accounts (Auth.js adapter). Credentials login does not use this.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  ipAddress    String?
+  userAgent    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Email verification, password reset and 2FA challenge tokens.
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  purpose    String   @default("EMAIL_VERIFICATION")
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model LoginHistory {
+  id         String   @id @default(cuid())
+  userId     String
+  successful Boolean
+  ipAddress  String?
+  userAgent  String?
+  location   String?
+  failReason String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("login_history")
+}
+
+/// Rate-limit counters keyed by "action:identifier" (e.g. "login:1.2.3.4").
+model RateLimit {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+  @@map("rate_limits")
+}
+
+/// Catalogue of every permission string the app checks. Seeded, not user-created.
+model Permission {
+  id          String  @id @default(cuid())
+  key         String  @unique // e.g. "members.approve"
+  module      String // e.g. "members"
+  label       String
+  description String?
+
+  grants PermissionGrant[]
+
+  @@index([module])
+  @@map("permissions")
+}
+
+/// Grants a permission to a user or to an executive position.
+/// A NULL grantedTo* pair is invalid; enforced in the service layer.
+model PermissionGrant {
+  id                  String  @id @default(cuid())
+  permissionId        String
+  userId              String?
+  executivePositionId String?
+  granted             Boolean @default(true) // false = explicit deny, wins over allow
+
+  grantedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  permission        Permission         @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  user              User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  executivePosition ExecutivePosition? @relation(fields: [executivePositionId], references: [id], onDelete: Cascade)
+
+  @@unique([permissionId, userId])
+  @@unique([permissionId, executivePositionId])
+  @@index([userId])
+  @@index([executivePositionId])
+  @@map("permission_grants")
+}
+
+model ExecutivePosition {
+  id          String                @id @default(cuid())
+  position    ExecutivePositionType
+  userId      String
+  title       String? // optional custom label
+  termStart   DateTime
+  termEnd     DateTime?
+  isActive    Boolean               @default(true)
+  displayOrder Int                  @default(0)
+  bio         String?               @db.Text
+  photoUrl    String?
+  publicEmail String?
+  publicPhone String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permissionGrants PermissionGrant[]
+
+  @@index([userId])
+  @@index([isActive, displayOrder])
+  @@map("executive_positions")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AGENCIES & MEMBERSHIP
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Agency {
+  id String @id @default(cuid())
+
+  /// Public membership identifier, e.g. "KOBAEC-2026-001". Assigned on approval.
+  membershipId String? @unique
+  slug         String  @unique
+
+  // ── company identity ─────────────────────────────────────────────────────
+  name              String
+  legalName         String
+  yearEstablished   Int?
+  tradeLicenseNo    String?
+  tinNumber         String?
+  companyRegNo      String?
+  binNumber         String?
+
+  // ── contact ──────────────────────────────────────────────────────────────
+  officeAddress String
+  city          String
+  district      String?
+  postalCode    String?
+  country       String  @default("Bangladesh")
+  phone         String
+  email         String
+  website       String?
+  facebookUrl   String?
+  linkedinUrl   String?
+  logoUrl       String?
+
+  // ── owner (denormalised for fast display; source of truth is owner User) ──
+  ownerId       String? @unique
+  ownerName     String
+  ownerNid      String?
+  ownerPassport String?
+  ownerPhone    String
+  ownerEmail    String
+
+  // ── status ───────────────────────────────────────────────────────────────
+  status         AgencyStatus   @default(PENDING)
+  standingStatus StandingStatus @default(UNDER_REVIEW)
+  /// When set, an admin has pinned the standing and the engine must not change it.
+  standingOverride       Boolean   @default(false)
+  standingOverrideReason String?
+  standingOverrideById   String?
+  standingComputedAt     DateTime?
+
+  memberSince DateTime?
+
+  // ── public profile ───────────────────────────────────────────────────────
+  isPubliclyListed Boolean @default(false)
+  publicBio        String? @db.Text
+  servicesOffered  String[] @default([])
+
+  internalNotes String? @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // ── relations ────────────────────────────────────────────────────────────
+  owner              User?                   @relation("AgencyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  users              User[]                  @relation("AgencyUsers")
+  staff              AgencyStaff[]
+  memberships        Membership[]
+  applications       MembershipApplication[]
+  documents          AgencyDocument[]
+  policyAcceptances  PolicyAcceptance[]
+  announcementTargets AnnouncementTarget[]
+  complaintsFiled    Complaint[]             @relation("ComplainantAgency")
+  complaintsAgainst  Complaint[]             @relation("RespondentAgency")
+  disciplinaryActions DisciplinaryAction[]
+  appeals            Appeal[]
+  voteEligibility    VoteEligibility[]
+  voteResponses      VoteResponse[]
+  meetingAttendance  MeetingAttendee[]
+  payments           Payment[]
+  notifications      Notification[]
+  studentRegistrations StudentRegistration[]
+  complianceSnapshots ComplianceSnapshot[]
+
+  @@index([status])
+  @@index([standingStatus])
+  @@index([city])
+  @@index([membershipId])
+  @@index([isPubliclyListed, status])
+  @@index([deletedAt])
+  @@map("agencies")
+}
+
+model AgencyStaff {
+  id       String          @id @default(cuid())
+  agencyId String
+  userId   String          @unique
+  role     AgencyStaffRole
+  jobTitle String?
+  /// Agency-scoped permission keys the owner has granted this staff member.
+  permissions String[]     @default([])
+  isActive Boolean         @default(true)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, isActive])
+  @@map("agency_staff")
+}
+
+model Membership {
+  id       String @id @default(cuid())
+  agencyId String
+
+  type      MembershipType   @default(GENERAL)
+  status    MembershipStatus @default(ACTIVE)
+  startDate DateTime
+  expiryDate DateTime
+
+  feeAmount   Decimal? @db.Decimal(12, 2)
+  currency    String   @default("BDT")
+  feePaid     Boolean  @default(false)
+
+  /// Set when this row supersedes a previous term (renewal chain).
+  previousMembershipId String?  @unique
+  renewalOf            Membership? @relation("RenewalChain", fields: [previousMembershipId], references: [id], onDelete: SetNull)
+  renewedBy            Membership? @relation("RenewalChain")
+
+  certificateIssuedAt DateTime?
+  certificateSerial   String?   @unique
+
+  notes String? @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency   Agency    @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([agencyId, status])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("memberships")
+}
+
+model MembershipApplication {
+  id              String            @id @default(cuid())
+  referenceNumber String            @unique // e.g. "APP-2026-0042"
+  status          ApplicationStatus @default(DRAFT)
+
+  /// Set once approved and an Agency record is created.
+  agencyId String?
+
+  // ── agency information (snapshot at application time) ─────────────────────
+  agencyName      String
+  legalName       String
+  yearEstablished Int?
+  tradeLicenseNo  String?
+  tinNumber       String?
+  companyRegNo    String?
+  officeAddress   String
+  city            String
+  district        String?
+  website         String?
+  facebookUrl     String?
+  email           String
+  phone           String
+
+  // ── owner information ────────────────────────────────────────────────────
+  ownerName     String
+  ownerNid      String?
+  ownerPassport String?
+  ownerPhone    String
+  ownerEmail    String
+
+  requestedType MembershipType @default(GENERAL)
+
+  submittedById String?
+  submittedAt   DateTime?
+  decidedAt     DateTime?
+  decisionNote  String?  @db.Text
+  rejectionReason String? @db.Text
+
+  interviewScheduledAt DateTime?
+  interviewNotes       String?   @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency      Agency?             @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  submittedBy User?               @relation("ApplicationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  documents   AgencyDocument[]
+  reviews     ApplicationReview[]
+
+  @@index([status])
+  @@index([agencyId])
+  @@index([submittedAt])
+  @@index([email])
+  @@map("membership_applications")
+}
+
+/// Append-only review trail for an application.
+model ApplicationReview {
+  id            String            @id @default(cuid())
+  applicationId String
+  reviewerId    String
+  fromStatus    ApplicationStatus
+  toStatus      ApplicationStatus
+  comment       String?           @db.Text
+  createdAt     DateTime          @default(now())
+
+  application MembershipApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer    User                  @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+  @@map("application_reviews")
+}
+
+model AgencyDocument {
+  id            String  @id @default(cuid())
+  agencyId      String?
+  applicationId String?
+
+  type       DocumentType
+  title      String
+  fileKey    String // storage object key — never a public URL
+  fileName   String
+  fileSize   Int
+  mimeType   String
+  status     DocumentStatus @default(PENDING_REVIEW)
+  issueDate  DateTime?
+  expiryDate DateTime?
+
+  uploadedById String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?   @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency      Agency?                @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  application MembershipApplication? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  uploadedBy  User?                  @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?                  @relation("DocumentReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, type])
+  @@index([applicationId])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("agency_documents")
+}
+
+/// Point-in-time record of why an agency held a given standing.
+/// Written by the good-standing engine on every recompute.
+model ComplianceSnapshot {
+  id       String         @id @default(cuid())
+  agencyId String
+  standing StandingStatus
+  /// Failed check keys, e.g. ["FEE_UNPAID","POLICY_PENDING"]
+  failedChecks String[]  @default([])
+  /// Full check result payload for auditability.
+  detail       Json
+  computedAt   DateTime  @default(now())
+
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([agencyId, computedAt])
+  @@map("compliance_snapshots")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// POLICIES & ACKNOWLEDGEMENT
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// The stable "container" for a policy. Content lives in PolicyVersion.
+model Policy {
+  id       String         @id @default(cuid())
+  slug     String         @unique
+  title    String
+  category PolicyCategory
+  summary  String?        @db.Text
+  /// Public policies appear on the marketing site.
+  isPublic Boolean        @default(false)
+  displayOrder Int        @default(0)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  versions PolicyVersion[]
+
+  @@index([category])
+  @@index([isPublic])
+  @@map("policies")
+}
+
+/// Immutable once published. New content = new row.
+model PolicyVersion {
+  id       String @id @default(cuid())
+  policyId String
+
+  version       String       @default("1.0") // semantic-ish label shown to members
+  versionNumber Int // monotonic ordering key
+  status        PolicyStatus @default(DRAFT)
+  content       String       @db.Text
+  changeSummary String?      @db.Text
+
+  /// When true, every eligible member must explicitly acknowledge this version.
+  requiresAcknowledgement Boolean   @default(false)
+  acknowledgementDeadline DateTime?
+
+  pdfFileKey  String?
+  publishedAt DateTime?
+  effectiveAt DateTime?
+  supersededAt DateTime?
+
+  authorId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  policy      Policy             @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  author      User?              @relation("PolicyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  acceptances PolicyAcceptance[]
+
+  @@unique([policyId, versionNumber])
+  @@index([policyId, status])
+  @@index([status, publishedAt])
+  @@map("policy_versions")
+}
+
+/// Legal record. Append-only — never updated, never hard-deleted.
+model PolicyAcceptance {
+  id              String @id @default(cuid())
+  policyVersionId String
+  agencyId        String
+  userId          String
+
+  /// Denormalised so the record stays readable even if the version row moves.
+  versionLabel String
+  acceptedAt   DateTime @default(now())
+  ipAddress    String?
+  userAgent    String?
+
+  policyVersion PolicyVersion @relation(fields: [policyVersionId], references: [id], onDelete: Cascade)
+  agency        Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([policyVersionId, agencyId])
+  @@index([agencyId])
+  @@index([policyVersionId])
+  @@map("policy_acceptances")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ANNOUNCEMENTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Announcement {
+  id       String               @id @default(cuid())
+  slug     String               @unique
+  title    String
+  summary  String?              @db.Text
+  content  String               @db.Text
+  priority AnnouncementPriority @default(GENERAL)
+  category AnnouncementCategory @default(ORGANIZATION)
+
+  audienceScope AudienceScope @default(ALL_MEMBERS)
+  /// Also render on the public news page.
+  isPublic      Boolean       @default(false)
+  isPinned      Boolean       @default(false)
+
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  authorId    String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  author      User?                @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  targets     AnnouncementTarget[]
+  reads       AnnouncementRead[]
+  attachments Attachment[]
+
+  @@index([publishedAt])
+  @@index([priority, publishedAt])
+  @@index([isPublic, publishedAt])
+  @@map("announcements")
+}
+
+model AnnouncementTarget {
+  id             String @id @default(cuid())
+  announcementId String
+  agencyId       String
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  agency       Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, agencyId])
+  @@index([agencyId])
+  @@map("announcement_targets")
+}
+
+model AnnouncementRead {
+  id             String   @id @default(cuid())
+  announcementId String
+  userId         String
+  readAt         DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([userId])
+  @@map("announcement_reads")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MESSAGING
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Conversation {
+  id      String           @id @default(cuid())
+  type    ConversationType @default(DIRECT)
+  subject String?
+  isArchived Boolean       @default(false)
+  lastMessageAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  members  ConversationMember[]
+  messages Message[]
+
+  @@index([lastMessageAt])
+  @@index([type])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  lastReadAt     DateTime?
+  isArchived     Boolean   @default(false)
+  joinedAt       DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, isArchived])
+  @@map("conversation_members")
+}
+
+model Message {
+  id             String @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachments  Attachment[]
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DISCUSSION FORUM
+// ═══════════════════════════════════════════════════════════════════════════
+
+model DiscussionCategory {
+  id           String  @id @default(cuid())
+  slug         String  @unique
+  name         String
+  description  String?
+  icon         String?
+  displayOrder Int     @default(0)
+  isActive     Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  discussions Discussion[]
+
+  @@map("discussion_categories")
+}
+
+model Discussion {
+  id         String @id @default(cuid())
+  categoryId String
+  authorId   String
+
+  title     String
+  slug      String  @unique
+  body      String  @db.Text
+  isPinned  Boolean @default(false)
+  isLocked  Boolean @default(false)
+  viewCount Int     @default(0)
+  replyCount Int    @default(0)
+  lastReplyAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  category    DiscussionCategory  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  author      User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments    DiscussionComment[]
+  attachments Attachment[]
+
+  @@index([categoryId, isPinned, lastReplyAt])
+  @@index([authorId])
+  @@map("discussions")
+}
+
+model DiscussionComment {
+  id           String  @id @default(cuid())
+  discussionId String
+  authorId     String
+  parentId     String?
+  body         String  @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  discussion  Discussion          @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  author      User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent      DiscussionComment?  @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     DiscussionComment[] @relation("CommentThread")
+  attachments Attachment[]
+
+  @@index([discussionId, createdAt])
+  @@index([parentId])
+  @@map("discussion_comments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COMPLAINTS, DISCIPLINE & APPEALS
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Complaint {
+  id              String @id @default(cuid())
+  referenceNumber String @unique // e.g. "CMP-2026-0007"
+
+  complainantAgencyId String?
+  respondentAgencyId  String?
+  /// Free-text respondent when the subject is not a KOBAEC member.
+  respondentName      String?
+  filedById           String
+
+  category ComplaintCategory
+  severity ComplaintSeverity @default(MEDIUM)
+  status   ComplaintStatus   @default(SUBMITTED)
+
+  subject            String
+  description        String    @db.Text
+  incidentDate       DateTime?
+  requestedResolution String?  @db.Text
+
+  /// Restricts visibility to super admins + explicitly assigned handlers.
+  isConfidential Boolean @default(true)
+  assignedToId   String?
+
+  resolution   String?   @db.Text
+  resolvedAt   DateTime?
+  closedAt     DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  complainantAgency Agency?              @relation("ComplainantAgency", fields: [complainantAgencyId], references: [id], onDelete: SetNull)
+  respondentAgency  Agency?              @relation("RespondentAgency", fields: [respondentAgencyId], references: [id], onDelete: SetNull)
+  filedBy           User                 @relation("ComplaintFiler", fields: [filedById], references: [id])
+  assignedTo        User?                @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  updates           ComplaintUpdate[]
+  evidence          Attachment[]
+  disciplinaryActions DisciplinaryAction[]
+
+  @@index([status])
+  @@index([respondentAgencyId, status])
+  @@index([complainantAgencyId])
+  @@index([assignedToId])
+  @@index([category])
+  @@map("complaints")
+}
+
+/// Append-only timeline for a complaint.
+model ComplaintUpdate {
+  id          String           @id @default(cuid())
+  complaintId String
+  authorId    String
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus?
+  note        String           @db.Text
+  /// Internal notes are hidden from the complainant and respondent.
+  isInternal  Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_updates")
+}
+
+/// Permanent record — survives closure of the originating complaint.
+model DisciplinaryAction {
+  id              String @id @default(cuid())
+  referenceNumber String @unique // e.g. "DA-2026-0003"
+
+  agencyId    String
+  complaintId String?
+  issuedById  String
+
+  type   DisciplinaryActionType
+  status DisciplinaryStatus     @default(ACTIVE)
+
+  violation       String
+  relatedPolicyId String?
+  description     String    @db.Text
+  decision        String    @db.Text
+  effectiveFrom   DateTime  @default(now())
+  effectiveUntil  DateTime?
+  appealDeadline  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agency    Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  complaint Complaint?   @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+  issuedBy  User         @relation("DisciplinaryIssuer", fields: [issuedById], references: [id])
+  evidence  Attachment[]
+  appeals   Appeal[]
+
+  @@index([agencyId, status])
+  @@index([complaintId])
+  @@index([type])
+  @@map("disciplinary_actions")
+}
+
+model Appeal {
+  id              String @id @default(cuid())
+  referenceNumber String @unique // e.g. "APL-2026-0001"
+
+  disciplinaryActionId String
+  agencyId             String
+  submittedById        String
+
+  status AppealStatus @default(SUBMITTED)
+  grounds String      @db.Text
+
+  hearingScheduledAt DateTime?
+  decision           String?   @db.Text
+  decidedById        String?
+  decidedAt          DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  disciplinaryAction DisciplinaryAction @relation(fields: [disciplinaryActionId], references: [id], onDelete: Cascade)
+  agency             Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  submittedBy        User               @relation("AppealSubmitter", fields: [submittedById], references: [id])
+  decidedBy          User?              @relation("AppealDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  documents          Attachment[]
+
+  @@index([agencyId, status])
+  @@index([disciplinaryActionId])
+  @@map("appeals")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MEETINGS
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Meeting {
+  id    String      @id @default(cuid())
+  title String
+  type  MeetingType @default(GENERAL)
+  status MeetingStatus @default(SCHEDULED)
+
+  description   String?  @db.Text
+  agenda        String?  @db.Text
+  scheduledAt   DateTime
+  endsAt        DateTime?
+  location      String?
+  onlineMeetingUrl String?
+
+  audienceScope AudienceScope @default(ALL_MEMBERS)
+  organizerId   String
+
+  minutes      String?   @db.Text
+  decisions    String?   @db.Text
+  resolutions  String?   @db.Text
+  minutesPublishedAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  organizer   User              @relation("MeetingOrganizer", fields: [organizerId], references: [id])
+  attendees   MeetingAttendee[]
+  attachments Attachment[]
+
+  @@index([scheduledAt])
+  @@index([type, scheduledAt])
+  @@index([status])
+  @@map("meetings")
+}
+
+model MeetingAttendee {
+  id        String @id @default(cuid())
+  meetingId String
+  userId    String
+  agencyId  String?
+
+  rsvp        AttendanceStatus @default(NO_RESPONSE)
+  respondedAt DateTime?
+  checkedInAt DateTime?
+  note        String?
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agency  Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+
+  @@unique([meetingId, userId])
+  @@index([userId])
+  @@index([agencyId])
+  @@map("meeting_attendees")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// VOTING
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Vote {
+  id       String     @id @default(cuid())
+  title    String
+  question String     @db.Text
+  description String?  @db.Text
+  type     VoteType   @default(RESOLUTION)
+  status   VoteStatus @default(DRAFT)
+
+  startsAt DateTime
+  endsAt   DateTime
+
+  isAnonymous      Boolean          @default(false)
+  allowAbstain     Boolean          @default(true)
+  maxSelections    Int              @default(1)
+  resultVisibility ResultVisibility @default(AFTER_CLOSE)
+  /// Percentage (0–100) of eligible voters required for the result to be valid.
+  quorumPercent    Int              @default(0)
+
+  createdById String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  createdBy   User              @relation("VoteCreator", fields: [createdById], references: [id])
+  options     VoteOption[]
+  eligibility VoteEligibility[]
+  responses   VoteResponse[]
+
+  @@index([status, endsAt])
+  @@index([type])
+  @@map("votes")
+}
+
+model VoteOption {
+  id           String @id @default(cuid())
+  voteId       String
+  label        String
+  description  String?
+  displayOrder Int    @default(0)
+
+  vote      Vote           @relation(fields: [voteId], references: [id], onDelete: Cascade)
+  responses VoteResponse[]
+
+  @@index([voteId, displayOrder])
+  @@map("vote_options")
+}
+
+model VoteEligibility {
+  id       String  @id @default(cuid())
+  voteId   String
+  agencyId String
+  hasVoted Boolean @default(false)
+
+  vote   Vote   @relation(fields: [voteId], references: [id], onDelete: Cascade)
+  agency Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@unique([voteId, agencyId])
+  @@index([agencyId])
+  @@map("vote_eligibility")
+}
+
+/// One ballot per agency per vote. For anonymous votes the app writes
+/// NULL into userId/agencyId after tallying eligibility separately.
+model VoteResponse {
+  id       String  @id @default(cuid())
+  voteId   String
+  optionId String
+  agencyId String?
+  userId   String?
+
+  createdAt DateTime @default(now())
+
+  vote   Vote       @relation(fields: [voteId], references: [id], onDelete: Cascade)
+  option VoteOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  agency Agency?    @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  user   User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([voteId, agencyId])
+  @@index([voteId, optionId])
+  @@map("vote_responses")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KNOWLEDGE — UNIVERSITIES & VISA
+// ═══════════════════════════════════════════════════════════════════════════
+
+model University {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  koreanName  String?
+  city        String
+  website     String?
+  logoUrl     String?
+
+  partnerStatus PartnerStatus @default(NOT_PARTNER)
+  description   String?       @db.Text
+
+  intakeMonths     String[] @default([])
+  applicationDeadline String?
+  tuitionRange     String?
+  requirements     String?  @db.Text
+  visaType         String?
+  ieltsRequirement String?
+  topikRequirement String?
+  studyGapPolicy   String?
+  requiredDocuments String? @db.Text
+  applicationInstructions String? @db.Text
+
+  contactPerson String?
+  contactEmail  String?
+  contactPhone  String?
+
+  /// Visible to KOBAEC admins/executives only.
+  internalNotes String? @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  programs    UniversityProgram[]
+  attachments Attachment[]
+
+  @@index([city])
+  @@index([partnerStatus])
+  @@map("universities")
+}
+
+model UniversityProgram {
+  id           String       @id @default(cuid())
+  universityId String
+  name         String
+  level        ProgramLevel
+  durationMonths Int?
+  tuitionPerYear Decimal?   @db.Decimal(12, 2)
+  currency     String       @default("KRW")
+  language     String?
+  requirements String?      @db.Text
+  isActive     Boolean      @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@index([universityId, level])
+  @@map("university_programs")
+}
+
+model VisaArticle {
+  id       String       @id @default(cuid())
+  slug     String       @unique
+  title    String
+  category VisaCategory
+  summary  String?      @db.Text
+  content  String       @db.Text
+  isPublished Boolean   @default(false)
+  isPinned  Boolean     @default(false)
+  viewCount Int         @default(0)
+  authorId  String?
+  publishedAt DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  author      User?        @relation("ArticleAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  attachments Attachment[]
+
+  @@index([category, isPublished])
+  @@map("visa_articles")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DOCUMENT LIBRARY
+// ═══════════════════════════════════════════════════════════════════════════
+
+model LibraryDocument {
+  id       String          @id @default(cuid())
+  title    String
+  category LibraryCategory
+  description String?      @db.Text
+
+  fileKey  String
+  fileName String
+  fileSize Int
+  mimeType String
+  version  String @default("1.0")
+
+  /// Who may download. NULL scope = all active members.
+  audienceScope AudienceScope @default(ALL_MEMBERS)
+  isPublic      Boolean       @default(false)
+
+  downloadCount Int    @default(0)
+  uploadedById  String?
+
+  /// Chain to the previous revision of the same document.
+  previousVersionId String? @unique
+  previousVersion   LibraryDocument? @relation("LibraryVersionChain", fields: [previousVersionId], references: [id], onDelete: SetNull)
+  nextVersion       LibraryDocument? @relation("LibraryVersionChain")
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  uploadedBy User? @relation("LibraryUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([isPublic])
+  @@map("library_documents")
+}
+
+/// Polymorphic file attachment. Exactly one owner FK is set.
+model Attachment {
+  id       String @id @default(cuid())
+  fileKey  String
+  fileName String
+  fileSize Int
+  mimeType String
+  caption  String?
+
+  announcementId       String?
+  messageId            String?
+  discussionId         String?
+  discussionCommentId  String?
+  complaintId          String?
+  disciplinaryActionId String?
+  appealId             String?
+  meetingId            String?
+  universityId         String?
+  visaArticleId        String?
+
+  uploadedById String?
+  createdAt    DateTime @default(now())
+  deletedAt    DateTime?
+
+  announcement       Announcement?       @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  message            Message?            @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  discussion         Discussion?         @relation(fields: [discussionId], references: [id], onDelete: Cascade)
+  discussionComment  DiscussionComment?  @relation(fields: [discussionCommentId], references: [id], onDelete: Cascade)
+  complaint          Complaint?          @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  disciplinaryAction DisciplinaryAction? @relation(fields: [disciplinaryActionId], references: [id], onDelete: Cascade)
+  appeal             Appeal?             @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  meeting            Meeting?            @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  university         University?         @relation(fields: [universityId], references: [id], onDelete: Cascade)
+  visaArticle        VisaArticle?        @relation(fields: [visaArticleId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+  @@index([messageId])
+  @@index([complaintId])
+  @@index([meetingId])
+  @@map("attachments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PAYMENTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Payment {
+  id            String @id @default(cuid())
+  referenceNumber String @unique // e.g. "PAY-2026-0115"
+
+  agencyId     String
+  membershipId String?
+
+  type     PaymentType   @default(MEMBERSHIP_FEE)
+  status   PaymentStatus @default(PENDING)
+  amount   Decimal       @db.Decimal(12, 2)
+  currency String        @default("BDT")
+
+  method          String? // bank transfer, bKash, Nagad, cash
+  transactionRef  String?
+  paidAt          DateTime?
+  receiptFileKey  String?
+
+  verifiedById String?
+  verifiedAt   DateTime?
+  note         String?   @db.Text
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  agency     Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  membership Membership? @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  verifiedBy User?       @relation("PaymentVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([agencyId, status])
+  @@index([membershipId])
+  @@index([status])
+  @@map("payments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════════════════════
+
+model Notification {
+  id       String           @id @default(cuid())
+  userId   String
+  agencyId String?
+  type     NotificationType
+  title    String
+  body     String?          @db.Text
+  /// Deep link into the app, e.g. "/portal/policies/abc".
+  actionUrl String?
+  /// Loose reference to the source row so the UI can badge it.
+  entityType String?
+  entityId   String?
+
+  readAt      DateTime?
+  channels    NotificationChannel[] @default([IN_APP])
+  emailSentAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agency Agency? @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUDIT & SETTINGS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Append-only. No update/delete path exists in the application layer.
+model AuditLog {
+  id     String      @id @default(cuid())
+  userId String?
+  action AuditAction
+
+  /// Model name, e.g. "Agency".
+  entityType String
+  entityId   String?
+  /// Human-readable subject, e.g. "Hangeul Korean Language & Visa".
+  entityLabel String?
+
+  /// Human sentence rendered in the log viewer.
+  description String @db.Text
+  oldValue    Json?
+  newValue    Json?
+
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value Json
+  /// Grouping for the settings UI: organization | membership | email | security | policy
+  group String @default("organization")
+  label String?
+  description String?
+  /// Safe to expose to unauthenticated clients.
+  isPublic Boolean @default(false)
+
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([group])
+  @@map("system_settings")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PHASE 4 — STUDENT REGISTRATION (schema present, feature gated by setting)
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Canonical student identity, deduplicated on passport number.
+/// Never exposed across agencies — see StudentRegistration for the per-agency link.
+model Student {
+  id             String  @id @default(cuid())
+  passportNumber String  @unique
+  fullName       String
+  dateOfBirth    DateTime?
+  phone          String?
+  email          String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  registrations StudentRegistration[]
+
+  @@index([passportNumber])
+  @@map("students")
+}
+
+model StudentRegistration {
+  id        String @id @default(cuid())
+  studentId String
+  agencyId  String
+  registeredById String?
+
+  universityName String?
+  programName    String?
+  intake         String?
+  registrationDate DateTime @default(now())
+  status         String   @default("REGISTERED")
+  notes          String?  @db.Text
+
+  /// True when another agency already had this passport at insert time.
+  duplicateFlagged Boolean @default(false)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  student      Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  agency       Agency  @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  registeredBy User?   @relation("StudentRegistrar", fields: [registeredById], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, agencyId])
+  @@index([agencyId, registrationDate])
+  @@index([duplicateFlagged])
+  @@map("student_registrations")
+}

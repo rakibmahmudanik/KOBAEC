@@ -1,0 +1,283 @@
+"use client";
+
+import { useActionState } from "react";
+import { Building2, User, FolderUp, ShieldCheck } from "lucide-react";
+
+import {
+  submitMembershipApplication,
+  type ActionState,
+} from "@/actions/applications";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input, Textarea, Select } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/misc";
+import { Alert } from "@/components/ui/misc";
+import { FileUploader } from "@/components/shared/file-uploader";
+import { SubmitButton } from "@/components/shared/confirmation-dialog";
+
+const initialState: ActionState = { ok: false };
+
+export function ApplicationForm() {
+  const [state, formAction] = useActionState(submitMembershipApplication, initialState);
+  const err = state.errors ?? {};
+
+  return (
+    <form action={formAction} className="space-y-6" noValidate>
+      {state.message && !state.ok && (
+        <Alert variant="destructive" title="Application not submitted">
+          {state.message}
+        </Alert>
+      )}
+
+      {/* ── Agency information ──────────────────────────────────────────── */}
+      <FormSection
+        icon={Building2}
+        title="Agency information"
+        description="Details as they appear on your trade licence and registration documents."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Agency trading name" htmlFor="agencyName" required error={err.agencyName}>
+            <Input id="agencyName" name="agencyName" required placeholder="Hangeul Korean Language & Visa" />
+          </Field>
+
+          <Field label="Registered legal name" htmlFor="legalName" required error={err.legalName}>
+            <Input id="legalName" name="legalName" required placeholder="As on trade licence" />
+          </Field>
+
+          <Field label="Year established" htmlFor="yearEstablished" error={err.yearEstablished}>
+            <Input
+              id="yearEstablished"
+              name="yearEstablished"
+              type="number"
+              min={1971}
+              max={new Date().getFullYear()}
+              placeholder="2019"
+            />
+          </Field>
+
+          <Field label="Trade licence number" htmlFor="tradeLicenseNo" required error={err.tradeLicenseNo}>
+            <Input id="tradeLicenseNo" name="tradeLicenseNo" required />
+          </Field>
+
+          <Field label="TIN number" htmlFor="tinNumber" error={err.tinNumber}>
+            <Input id="tinNumber" name="tinNumber" />
+          </Field>
+
+          <Field
+            label="Company registration number"
+            htmlFor="companyRegNo"
+            error={err.companyRegNo}
+            hint="RJSC number, if incorporated"
+          >
+            <Input id="companyRegNo" name="companyRegNo" />
+          </Field>
+        </div>
+
+        <Field
+          label="Office address"
+          htmlFor="officeAddress"
+          required
+          error={err.officeAddress}
+          className="mt-4"
+        >
+          <Textarea
+            id="officeAddress"
+            name="officeAddress"
+            required
+            rows={2}
+            placeholder="House, road, area — the address a student would visit"
+          />
+        </Field>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="City" htmlFor="city" required error={err.city}>
+            <Input id="city" name="city" required placeholder="Dhaka" />
+          </Field>
+
+          <Field label="District" htmlFor="district" error={err.district}>
+            <Input id="district" name="district" placeholder="Dhaka" />
+          </Field>
+
+          <Field label="Official email" htmlFor="email" required error={err.email}>
+            <Input id="email" name="email" type="email" required placeholder="info@agency.com" />
+          </Field>
+
+          <Field label="Office phone" htmlFor="phone" required error={err.phone}>
+            <Input id="phone" name="phone" type="tel" required placeholder="01712345678" />
+          </Field>
+
+          <Field label="Website" htmlFor="website" error={err.website}>
+            <Input id="website" name="website" type="url" placeholder="https://agency.com" />
+          </Field>
+
+          <Field label="Facebook page" htmlFor="facebookUrl" error={err.facebookUrl}>
+            <Input
+              id="facebookUrl"
+              name="facebookUrl"
+              type="url"
+              placeholder="https://facebook.com/agency"
+            />
+          </Field>
+        </div>
+
+        <Field
+          label="Membership type requested"
+          htmlFor="requestedType"
+          error={err.requestedType}
+          className="mt-4 sm:max-w-xs"
+        >
+          <Select id="requestedType" name="requestedType" defaultValue="GENERAL">
+            <option value="GENERAL">General member</option>
+            <option value="ASSOCIATE">Associate member</option>
+          </Select>
+        </Field>
+      </FormSection>
+
+      {/* ── Owner information ───────────────────────────────────────────── */}
+      <FormSection
+        icon={User}
+        title="Owner information"
+        description="The person legally responsible for the agency. This account becomes the agency's primary portal login on approval."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Owner full name" htmlFor="ownerName" required error={err.ownerName}>
+            <Input id="ownerName" name="ownerName" required />
+          </Field>
+
+          <Field label="Owner email" htmlFor="ownerEmail" required error={err.ownerEmail}>
+            <Input id="ownerEmail" name="ownerEmail" type="email" required />
+          </Field>
+
+          <Field label="Owner phone" htmlFor="ownerPhone" required error={err.ownerPhone}>
+            <Input id="ownerPhone" name="ownerPhone" type="tel" required placeholder="01712345678" />
+          </Field>
+
+          <Field
+            label="NID number"
+            htmlFor="ownerNid"
+            error={err.ownerNid}
+            hint="10, 13 or 17 digits"
+          >
+            <Input id="ownerNid" name="ownerNid" inputMode="numeric" />
+          </Field>
+
+          <Field label="Passport number" htmlFor="ownerPassport" error={err.ownerPassport}>
+            <Input id="ownerPassport" name="ownerPassport" />
+          </Field>
+        </div>
+      </FormSection>
+
+      {/* ── Documents ───────────────────────────────────────────────────── */}
+      <FormSection
+        icon={FolderUp}
+        title="Supporting documents"
+        description="PDF, JPG or PNG, up to 10 MB each. Documents are stored privately and visible only to the KOBAEC review team."
+      >
+        <div className="space-y-5">
+          <FileUploader
+            name="doc_trade_license"
+            label="Trade licence"
+            description="Required · current and valid"
+            required
+          />
+          <FileUploader name="doc_owner_nid" label="Owner NID" description="Required · both sides" required />
+          <FileUploader name="doc_tin" label="TIN certificate" description="Optional" />
+          <FileUploader
+            name="doc_company_reg"
+            label="Company registration"
+            description="Optional · RJSC incorporation certificate"
+          />
+          <FileUploader name="doc_owner_passport" label="Owner passport" description="Optional" />
+          <FileUploader
+            name="doc_office_photo"
+            label="Office photographs"
+            description="Optional · exterior signage and interior"
+            multiple
+          />
+        </div>
+      </FormSection>
+
+      {/* ── Declaration ─────────────────────────────────────────────────── */}
+      <FormSection
+        icon={ShieldCheck}
+        title="Declaration"
+        description="Read carefully. A false declaration is grounds for rejection or, after admission, termination of membership."
+      >
+        <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
+          <p>I confirm that:</p>
+          <ul className="mt-2 space-y-1.5">
+            <li>
+              — The information and documents submitted are accurate, current and belong
+              to the agency named above.
+            </li>
+            <li>
+              — The agency is legally registered in Bangladesh and authorised to operate
+              as an education consultancy.
+            </li>
+            <li>
+              — On admission the agency will comply with all KOBAEC policies, ethical
+              standards, regulations and operating procedures, including any subsequently
+              published versions.
+            </li>
+            <li>
+              — The agency accepts the authority of KOBAEC&apos;s complaints and
+              disciplinary process, up to and including suspension or termination of
+              membership.
+            </li>
+          </ul>
+        </div>
+
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <Checkbox id="declaration" name="declaration" required className="mt-0.5" />
+          <span className="text-sm">
+            I have read and accept the declaration above, and I am authorised to submit
+            this application on behalf of the agency.
+          </span>
+        </label>
+        {err.declaration && (
+          <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+            {err.declaration[0]}
+          </p>
+        )}
+      </FormSection>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted-foreground">
+          You will receive a reference number by email immediately after submitting.
+        </p>
+        <SubmitButton size="lg" pendingLabel="Submitting application…">
+          Submit application
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function FormSection({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="mb-5 flex gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="font-semibold">{title}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
+          </div>
+        </div>
+        {children}
+      </CardContent>
+    </Card>
+  );
+}

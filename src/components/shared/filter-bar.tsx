@@ -1,0 +1,158 @@
+"use client";
+
+import * as React from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { Search, X, SlidersHorizontal } from "lucide-react";
+
+import { Input, Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/**
+ * URL-driven search box. Debounced so typing does not fire a request per
+ * keystroke; writes to the query string so the server component re-renders
+ * with fresh data and the view stays shareable.
+ */
+export function SearchInput({
+  placeholder = "Search…",
+  paramName = "q",
+  className,
+}: {
+  placeholder?: string;
+  paramName?: string;
+  className?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [value, setValue] = React.useState(searchParams.get(paramName) ?? "");
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value) params.set(paramName, value);
+      else params.delete(paramName);
+      params.delete("page"); // a new query resets to page 1
+
+      const next = params.toString();
+      const current = searchParams.toString();
+      if (next !== current) {
+        router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [value, paramName, pathname, router, searchParams]);
+
+  return (
+    <div className={cn("relative", className)}>
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        aria-hidden="true"
+      />
+      <Input
+        type="search"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="pl-9"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => setValue("")}
+          aria-label="Clear search"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export type FilterOption = { value: string; label: string };
+
+/** Single-select dropdown that writes its value into the query string. */
+export function FilterSelect({
+  paramName,
+  label,
+  options,
+  allLabel = "All",
+  className,
+}: {
+  paramName: string;
+  label: string;
+  options: FilterOption[];
+  allLabel?: string;
+  className?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const current = searchParams.get(paramName) ?? "";
+
+  function onChange(value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set(paramName, value);
+    else params.delete(paramName);
+    params.delete("page");
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  return (
+    <Select
+      value={current}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className={cn("w-auto min-w-40", className)}
+    >
+      <option value="">{allLabel}</option>
+      {options.map((opt) => (
+        <option key={opt.value} value={opt.value}>
+          {opt.label}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+export function FilterBar({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const hasFilters = Array.from(searchParams.keys()).some((k) => k !== "page");
+
+  return (
+    <div
+      className={cn(
+        "mb-4 flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center",
+        className,
+      )}
+    >
+      <SlidersHorizontal
+        className="hidden size-4 shrink-0 text-muted-foreground sm:block"
+        aria-hidden="true"
+      />
+      {children}
+      {hasFilters && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.replace(pathname, { scroll: false })}
+          className="sm:ml-auto"
+        >
+          <X className="size-3.5" />
+          Clear filters
+        </Button>
+      )}
+    </div>
+  );
+}

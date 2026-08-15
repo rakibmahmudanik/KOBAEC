@@ -1,0 +1,296 @@
+import {
+  LayoutDashboard,
+  Building2,
+  FileCheck2,
+  Megaphone,
+  ScrollText,
+  MessagesSquare,
+  MessageCircle,
+  AlertOctagon,
+  CalendarDays,
+  Vote,
+  GraduationCap,
+  Plane,
+  FolderOpen,
+  BadgeCheck,
+  BarChart3,
+  Settings,
+  Users,
+  ShieldAlert,
+  History,
+  Building,
+  UserCog,
+  CalendarClock,
+} from "lucide-react";
+
+import type { PermissionKey } from "@/lib/permissions";
+
+export type NavItem = {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+  /** Item is hidden unless the user holds at least one of these. */
+  permissions?: PermissionKey[];
+  /** Key the layout uses to inject a live count badge. */
+  badgeKey?:
+    | "unreadMessages"
+    | "pendingPolicies"
+    | "openComplaints"
+    | "pendingApplications"
+    | "pendingRenewals"
+    | "openAppeals";
+};
+
+export type NavSection = { title?: string; items: NavItem[] };
+
+/** KOBAEC back-office navigation. */
+export const ADMIN_NAV: NavSection[] = [
+  {
+    items: [
+      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+      {
+        label: "Member agencies",
+        href: "/admin/members",
+        icon: Building2,
+        permissions: ["members.view"],
+      },
+      {
+        label: "Applications",
+        href: "/admin/applications",
+        icon: FileCheck2,
+        permissions: ["applications.view"],
+        badgeKey: "pendingApplications",
+      },
+      {
+        label: "Renewals",
+        href: "/admin/renewals",
+        icon: CalendarClock,
+        permissions: ["payments.view"],
+        badgeKey: "pendingRenewals",
+      },
+    ],
+  },
+  {
+    title: "Governance",
+    items: [
+      {
+        label: "Policies",
+        href: "/admin/policies",
+        icon: ScrollText,
+        permissions: ["policies.view"],
+      },
+      {
+        label: "Announcements",
+        href: "/admin/announcements",
+        icon: Megaphone,
+        permissions: ["announcements.view"],
+      },
+      {
+        label: "Documents",
+        href: "/admin/documents",
+        icon: FolderOpen,
+        permissions: ["documents.view"],
+      },
+      {
+        label: "Meetings",
+        href: "/admin/meetings",
+        icon: CalendarDays,
+        permissions: ["meetings.view"],
+      },
+      {
+        label: "Voting",
+        href: "/admin/votes",
+        icon: Vote,
+        permissions: ["votes.view"],
+      },
+    ],
+  },
+  {
+    title: "Compliance",
+    items: [
+      {
+        label: "Complaints",
+        href: "/admin/complaints",
+        icon: AlertOctagon,
+        permissions: ["complaints.view.all"],
+        badgeKey: "openComplaints",
+      },
+      {
+        label: "Disciplinary",
+        href: "/admin/disciplinary",
+        icon: ShieldAlert,
+        permissions: ["disciplinary.view"],
+        badgeKey: "openAppeals",
+      },
+    ],
+  },
+  {
+    title: "Communication",
+    items: [
+      {
+        label: "Messages",
+        href: "/admin/messages",
+        icon: MessagesSquare,
+        permissions: ["messages.send"],
+        badgeKey: "unreadMessages",
+      },
+      {
+        label: "Discussions",
+        href: "/admin/discussions",
+        icon: MessageCircle,
+        permissions: ["discussions.post"],
+      },
+    ],
+  },
+  {
+    title: "Knowledge",
+    items: [
+      {
+        label: "Universities",
+        href: "/admin/universities",
+        icon: GraduationCap,
+        permissions: ["universities.view"],
+      },
+      {
+        label: "Visa knowledge",
+        href: "/admin/visa",
+        icon: Plane,
+        permissions: ["visa.view"],
+      },
+      {
+        label: "Student register",
+        href: "/admin/students",
+        icon: Users,
+        permissions: ["members.view"],
+      },
+    ],
+  },
+  {
+    title: "Administration",
+    items: [
+      {
+        label: "Reports",
+        href: "/admin/reports",
+        icon: BarChart3,
+        permissions: ["reports.view"],
+      },
+      {
+        label: "Users & roles",
+        href: "/admin/users",
+        icon: Users,
+        permissions: ["users.view"],
+      },
+      {
+        label: "Executive committee",
+        href: "/admin/executive",
+        icon: UserCog,
+        permissions: ["executive.manage"],
+      },
+      {
+        label: "Audit log",
+        href: "/admin/audit",
+        icon: History,
+        permissions: ["audit.view"],
+      },
+      {
+        label: "Settings",
+        href: "/admin/settings",
+        icon: Settings,
+        permissions: ["settings.view"],
+      },
+    ],
+  },
+];
+
+/** Member agency portal navigation. */
+export const PORTAL_NAV: NavSection[] = [
+  {
+    items: [
+      { label: "Dashboard", href: "/portal", icon: LayoutDashboard },
+      {
+        label: "Announcements",
+        href: "/portal/announcements",
+        icon: Megaphone,
+        permissions: ["announcements.view"],
+      },
+      {
+        label: "Policies",
+        href: "/portal/policies",
+        icon: ScrollText,
+        permissions: ["policies.view"],
+        badgeKey: "pendingPolicies",
+      },
+      {
+        label: "Documents",
+        href: "/portal/documents",
+        icon: FolderOpen,
+        permissions: ["documents.view"],
+      },
+    ],
+  },
+  {
+    title: "My agency",
+    items: [
+      { label: "Agency profile", href: "/portal/agency", icon: Building },
+      {
+        label: "Staff accounts",
+        href: "/portal/staff",
+        icon: Users,
+        permissions: ["agency.staff.manage"],
+      },
+      { label: "Membership", href: "/portal/membership", icon: BadgeCheck },
+      { label: "Compliance", href: "/portal/compliance", icon: ShieldAlert },
+    ],
+  },
+  {
+    title: "Community",
+    items: [
+      {
+        label: "Messages",
+        href: "/portal/messages",
+        icon: MessagesSquare,
+        badgeKey: "unreadMessages",
+      },
+      { label: "Discussions", href: "/portal/discussions", icon: MessageCircle },
+      { label: "Meetings", href: "/portal/meetings", icon: CalendarDays },
+      { label: "Voting", href: "/portal/votes", icon: Vote },
+      { label: "Complaints", href: "/portal/complaints", icon: AlertOctagon },
+    ],
+  },
+  {
+    title: "Knowledge centre",
+    items: [
+      { label: "Universities", href: "/portal/universities", icon: GraduationCap },
+      { label: "Visa knowledge", href: "/portal/visa", icon: Plane },
+      { label: "Students", href: "/portal/students", icon: Users },
+    ],
+  },
+];
+
+/** Public marketing navigation. */
+export const PUBLIC_NAV = [
+  { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Executive committee", href: "/executive-committee" },
+  { label: "Members", href: "/members" },
+  { label: "News", href: "/news" },
+  { label: "Policies", href: "/policies" },
+  { label: "Verify member", href: "/verify" },
+  { label: "Contact", href: "/contact" },
+] as const;
+
+/** Strips items the user may not see. */
+export function filterNav(
+  sections: NavSection[],
+  permissions: Set<string>,
+): NavSection[] {
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) =>
+          !item.permissions || item.permissions.some((p) => permissions.has(p)),
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
+}
