@@ -48,6 +48,12 @@ export const ADMIN_NAV: NavSection[] = [
         permissions: ["payments.view"],
         badgeKey: "pendingRenewals",
       },
+      {
+        label: "Finance",
+        href: "/admin/finance",
+        icon: "Wallet",
+        permissions: ["finance.view"],
+      },
     ],
   },
   {

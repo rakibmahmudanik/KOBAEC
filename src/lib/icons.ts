@@ -21,6 +21,7 @@ import {
   UserCog,
   Users,
   Vote,
+  Wallet,
 } from "lucide-react";
 
 /**
@@ -57,6 +58,7 @@ export const NAV_ICONS = {
   UserCog,
   Users,
   Vote,
+  Wallet,
 } as const;
 
 export type IconName = keyof typeof NAV_ICONS;

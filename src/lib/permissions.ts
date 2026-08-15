@@ -108,6 +108,9 @@ export const PERMISSIONS = {
   },
   "payments.view": { module: "payments", label: "View payments" },
   "payments.verify": { module: "payments", label: "Verify payments" },
+  "finance.view": { module: "finance", label: "View the finance ledger" },
+  "finance.manage": { module: "finance", label: "Record income and expenses" },
+  "finance.export": { module: "finance", label: "Export financial records" },
   "certificates.issue": { module: "membership", label: "Issue membership certificates" },
 
   // ── Agency self-service ─────────────────────────────────────────────────
@@ -168,6 +171,9 @@ export const ROLE_BASELINE: Record<SystemRole, PermissionKey[]> = {
     "visa.view",
     "visa.manage",
     "payments.view",
+    "finance.view",
+    "finance.manage",
+    "finance.export",
     "reports.view",
     "users.view",
   ],
@@ -191,6 +197,7 @@ export const ROLE_BASELINE: Record<SystemRole, PermissionKey[]> = {
     "universities.view",
     "universities.notes.view",
     "visa.view",
+    "finance.view",
     "reports.view",
   ],
 

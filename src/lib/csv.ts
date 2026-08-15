@@ -5,6 +5,11 @@
  * begin with =, +, - or @ are prefixed with a tab so spreadsheet software
  * treats them as text rather than executing them as a formula — a real
  * injection route when the data came from a public application form.
+ *
+ * A plain negative number is exempt. It cannot be a formula, and neutralising
+ * it would turn a financial column into text that no longer sums — the guard
+ * would be breaking exactly the file it is meant to protect. The exemption is
+ * a strict numeric match, so "-1+1" or "-SUM(A1)" is still escaped.
  */
 
 export type CsvColumn<T> = {
@@ -32,8 +37,12 @@ function formatValue(
   return String(value);
 }
 
+/** A signed decimal and nothing else — no operators, no trailing characters. */
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/;
+
 function escapeCell(value: string): string {
-  const neutralised = /^[=+\-@\t\r]/.test(value) ? `\t${value}` : value;
+  const risky = /^[=+\-@\t\r]/.test(value) && !PLAIN_NUMBER.test(value);
+  const neutralised = risky ? `\t${value}` : value;
   return `"${neutralised.replace(/"/g, '""')}"`;
 }
 

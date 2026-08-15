@@ -6,6 +6,7 @@ import { toCsv, csvResponse, type CsvColumn } from "@/lib/csv";
 import { writeAudit } from "@/lib/audit";
 import { humanizeEnum } from "@/lib/utils";
 import type { PermissionKey } from "@/lib/permissions";
+import { getLedger, resolvePeriod } from "@/lib/finance";
 
 /**
  * CSV export endpoint.
@@ -16,7 +17,12 @@ import type { PermissionKey } from "@/lib/permissions";
  */
 const REPORTS: Record<
   string,
-  { permission: PermissionKey; label: string; build: () => Promise<string> }
+  {
+    permission: PermissionKey;
+    label: string;
+    /** Receives the request so a report can read filters from the query string. */
+    build: (request: NextRequest) => Promise<string>;
+  }
 > = {
   members: {
     permission: "members.export",
@@ -255,6 +261,38 @@ const REPORTS: Record<
       return toCsv(attendees, columns);
     },
   },
+
+  finance: {
+    permission: "finance.export",
+    label: "finance ledger",
+    build: async (request) => {
+      const key = request.nextUrl.searchParams.get("period") ?? "this-year";
+      const period = resolvePeriod(key, new Date());
+      const rows = await getLedger(period);
+
+      const columns: CsvColumn<(typeof rows)[number]>[] = [
+        { header: "Date", value: (r) => r.date },
+        { header: "Reference", value: (r) => r.reference },
+        { header: "Type", value: (r) => humanizeEnum(r.direction) },
+        { header: "Category", value: (r) => r.category },
+        { header: "Description", value: (r) => r.description },
+        { header: "Counterparty", value: (r) => r.counterparty },
+        // Signed, so a spreadsheet sums the column straight to net.
+        {
+          header: "Amount",
+          value: (r) => (r.direction === "INCOME" ? r.amount : -r.amount),
+        },
+        { header: "Currency", value: (r) => r.currency },
+        { header: "Method", value: (r) => r.method },
+        { header: "Transaction reference", value: (r) => r.transactionRef },
+        { header: "Receipt on file", value: (r) => (r.receiptFileKey ? "Yes" : "No") },
+        { header: "Source", value: (r) => (r.source === "PAYMENT" ? "Member payment" : "Recorded") },
+        { header: "Recorded by", value: (r) => r.recordedBy },
+      ];
+
+      return toCsv(rows, columns);
+    },
+  },
 };
 
 export async function GET(
@@ -277,7 +315,7 @@ export async function GET(
     return NextResponse.json({ error: "Not permitted" }, { status: 403 });
   }
 
-  const csv = await definition.build();
+  const csv = await definition.build(request);
 
   await writeAudit({
     userId: user.id,

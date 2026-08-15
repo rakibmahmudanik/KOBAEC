@@ -374,6 +374,39 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum FinanceDirection {
+  INCOME
+  EXPENSE
+}
+
+/// Chart of accounts. Income categories cover money that does not arrive as a
+/// member Payment; expense categories cover what the secretariat spends.
+enum FinanceCategory {
+  // ── income ──
+  SPONSORSHIP
+  EVENT_REVENUE
+  DONATION
+  TRAINING_FEE
+  INTEREST_INCOME
+  OTHER_INCOME
+
+  // ── expense ──
+  OFFICE_RENT
+  UTILITIES
+  SALARIES_HONORARIA
+  TRAVEL_TRANSPORT
+  EVENTS_MEETINGS
+  MARKETING_PROMOTION
+  PRINTING_STATIONERY
+  LEGAL_PROFESSIONAL
+  SOFTWARE_HOSTING
+  BANK_CHARGES
+  GOVERNMENT_FEES
+  HOSPITALITY
+  REFUND_ISSUED
+  OTHER_EXPENSE
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -439,6 +472,7 @@ model User {
   staffProfile        AgencyStaff?
   submittedApps       MembershipApplication[] @relation("ApplicationSubmitter")
   verifiedAppPayments MembershipApplication[] @relation("ApplicationPaymentVerifier")
+  financeEntries      FinanceTransaction[]    @relation("FinanceRecorder")
   reviewedApps        ApplicationReview[]
   uploadedDocs        AgencyDocument[]        @relation("DocumentUploader")
   reviewedDocs        AgencyDocument[]        @relation("DocumentReviewer")
@@ -1641,6 +1675,52 @@ model Attachment {
 // ═══════════════════════════════════════════════════════════════════════════
 // PAYMENTS
 // ═══════════════════════════════════════════════════════════════════════════
+
+/// Manually recorded money movement.
+///
+/// Member fees are NOT duplicated here — they live in Payment, which is the
+/// single source of truth for anything an agency pays. This table covers what
+/// Payment structurally cannot: expenses, and income with no agency behind it
+/// (sponsorship, event revenue, a donation). Reports read both and combine
+/// them, so there is nothing to keep in sync and nothing that can drift.
+model FinanceTransaction {
+  id              String  @id @default(cuid())
+  referenceNumber String  @unique // e.g. "EXP-2026-0031" / "INC-2026-0007"
+
+  direction FinanceDirection
+  category  FinanceCategory
+
+  amount   Decimal @db.Decimal(12, 2)
+  currency String  @default("BDT")
+
+  /// When the money actually moved, which is not when the row was created.
+  occurredAt  DateTime
+  description String
+  /// Who was paid, or who paid us.
+  counterparty String?
+  method       String?
+  transactionRef String?
+
+  receiptFileKey  String?
+  receiptFileName String?
+  receiptFileSize Int?
+  receiptMimeType String?
+
+  note String? @db.Text
+
+  recordedById String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  recordedBy User? @relation("FinanceRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([direction, occurredAt])
+  @@index([category])
+  @@index([occurredAt])
+  @@map("finance_transactions")
+}
 
 model Payment {
   id            String @id @default(cuid())
