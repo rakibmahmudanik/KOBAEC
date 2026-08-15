@@ -7,6 +7,7 @@ import { Menu, X, ExternalLink } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import type { NavSection } from "@/lib/navigation";
+import { NAV_ICONS } from "@/lib/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KobaecMark } from "@/components/layout/brand";
@@ -100,6 +101,7 @@ export function Sidebar({
                       ? pathname === item.href
                       : pathname.startsWith(item.href);
                   const count = item.badgeKey ? badges[item.badgeKey] : undefined;
+                  const Icon = NAV_ICONS[item.icon];
 
                   return (
                     <li key={item.href}>
@@ -113,7 +115,7 @@ export function Sidebar({
                             : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                         )}
                       >
-                        <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                        <Icon className="size-4 shrink-0" aria-hidden="true" />
                         <span className="min-w-0 flex-1 truncate">{item.label}</span>
 
                         {typeof count === "number" && count > 0 && (

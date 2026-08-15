@@ -1,34 +1,14 @@
-import {
-  LayoutDashboard,
-  Building2,
-  FileCheck2,
-  Megaphone,
-  ScrollText,
-  MessagesSquare,
-  MessageCircle,
-  AlertOctagon,
-  CalendarDays,
-  Vote,
-  GraduationCap,
-  Plane,
-  FolderOpen,
-  BadgeCheck,
-  BarChart3,
-  Settings,
-  Users,
-  ShieldAlert,
-  History,
-  Building,
-  UserCog,
-  CalendarClock,
-} from "lucide-react";
-
 import type { PermissionKey } from "@/lib/permissions";
+import type { IconName } from "@/lib/icons";
 
 export type NavItem = {
   label: string;
   href: string;
-  icon: React.ElementType;
+  /**
+   * Icon name, resolved to a component by the sidebar. A component reference
+   * cannot cross the server/client boundary — only the key travels.
+   */
+  icon: IconName;
   /** Item is hidden unless the user holds at least one of these. */
   permissions?: PermissionKey[];
   /** Key the layout uses to inject a live count badge. */
@@ -47,24 +27,24 @@ export type NavSection = { title?: string; items: NavItem[] };
 export const ADMIN_NAV: NavSection[] = [
   {
     items: [
-      { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/admin", icon: "LayoutDashboard" },
       {
         label: "Member agencies",
         href: "/admin/members",
-        icon: Building2,
+        icon: "Building2",
         permissions: ["members.view"],
       },
       {
         label: "Applications",
         href: "/admin/applications",
-        icon: FileCheck2,
+        icon: "FileCheck2",
         permissions: ["applications.view"],
         badgeKey: "pendingApplications",
       },
       {
         label: "Renewals",
         href: "/admin/renewals",
-        icon: CalendarClock,
+        icon: "CalendarClock",
         permissions: ["payments.view"],
         badgeKey: "pendingRenewals",
       },
@@ -76,31 +56,31 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Policies",
         href: "/admin/policies",
-        icon: ScrollText,
+        icon: "ScrollText",
         permissions: ["policies.view"],
       },
       {
         label: "Announcements",
         href: "/admin/announcements",
-        icon: Megaphone,
+        icon: "Megaphone",
         permissions: ["announcements.view"],
       },
       {
         label: "Documents",
         href: "/admin/documents",
-        icon: FolderOpen,
+        icon: "FolderOpen",
         permissions: ["documents.view"],
       },
       {
         label: "Meetings",
         href: "/admin/meetings",
-        icon: CalendarDays,
+        icon: "CalendarDays",
         permissions: ["meetings.view"],
       },
       {
         label: "Voting",
         href: "/admin/votes",
-        icon: Vote,
+        icon: "Vote",
         permissions: ["votes.view"],
       },
     ],
@@ -111,14 +91,14 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Complaints",
         href: "/admin/complaints",
-        icon: AlertOctagon,
+        icon: "AlertOctagon",
         permissions: ["complaints.view.all"],
         badgeKey: "openComplaints",
       },
       {
         label: "Disciplinary",
         href: "/admin/disciplinary",
-        icon: ShieldAlert,
+        icon: "ShieldAlert",
         permissions: ["disciplinary.view"],
         badgeKey: "openAppeals",
       },
@@ -130,14 +110,14 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Messages",
         href: "/admin/messages",
-        icon: MessagesSquare,
+        icon: "MessagesSquare",
         permissions: ["messages.send"],
         badgeKey: "unreadMessages",
       },
       {
         label: "Discussions",
         href: "/admin/discussions",
-        icon: MessageCircle,
+        icon: "MessageCircle",
         permissions: ["discussions.post"],
       },
     ],
@@ -148,19 +128,19 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Universities",
         href: "/admin/universities",
-        icon: GraduationCap,
+        icon: "GraduationCap",
         permissions: ["universities.view"],
       },
       {
         label: "Visa knowledge",
         href: "/admin/visa",
-        icon: Plane,
+        icon: "Plane",
         permissions: ["visa.view"],
       },
       {
         label: "Student register",
         href: "/admin/students",
-        icon: Users,
+        icon: "Users",
         permissions: ["members.view"],
       },
     ],
@@ -171,31 +151,31 @@ export const ADMIN_NAV: NavSection[] = [
       {
         label: "Reports",
         href: "/admin/reports",
-        icon: BarChart3,
+        icon: "BarChart3",
         permissions: ["reports.view"],
       },
       {
         label: "Users & roles",
         href: "/admin/users",
-        icon: Users,
+        icon: "Users",
         permissions: ["users.view"],
       },
       {
         label: "Executive committee",
         href: "/admin/executive",
-        icon: UserCog,
+        icon: "UserCog",
         permissions: ["executive.manage"],
       },
       {
         label: "Audit log",
         href: "/admin/audit",
-        icon: History,
+        icon: "History",
         permissions: ["audit.view"],
       },
       {
         label: "Settings",
         href: "/admin/settings",
-        icon: Settings,
+        icon: "Settings",
         permissions: ["settings.view"],
       },
     ],
@@ -206,24 +186,24 @@ export const ADMIN_NAV: NavSection[] = [
 export const PORTAL_NAV: NavSection[] = [
   {
     items: [
-      { label: "Dashboard", href: "/portal", icon: LayoutDashboard },
+      { label: "Dashboard", href: "/portal", icon: "LayoutDashboard" },
       {
         label: "Announcements",
         href: "/portal/announcements",
-        icon: Megaphone,
+        icon: "Megaphone",
         permissions: ["announcements.view"],
       },
       {
         label: "Policies",
         href: "/portal/policies",
-        icon: ScrollText,
+        icon: "ScrollText",
         permissions: ["policies.view"],
         badgeKey: "pendingPolicies",
       },
       {
         label: "Documents",
         href: "/portal/documents",
-        icon: FolderOpen,
+        icon: "FolderOpen",
         permissions: ["documents.view"],
       },
     ],
@@ -231,15 +211,15 @@ export const PORTAL_NAV: NavSection[] = [
   {
     title: "My agency",
     items: [
-      { label: "Agency profile", href: "/portal/agency", icon: Building },
+      { label: "Agency profile", href: "/portal/agency", icon: "Building" },
       {
         label: "Staff accounts",
         href: "/portal/staff",
-        icon: Users,
+        icon: "Users",
         permissions: ["agency.staff.manage"],
       },
-      { label: "Membership", href: "/portal/membership", icon: BadgeCheck },
-      { label: "Compliance", href: "/portal/compliance", icon: ShieldAlert },
+      { label: "Membership", href: "/portal/membership", icon: "BadgeCheck" },
+      { label: "Compliance", href: "/portal/compliance", icon: "ShieldAlert" },
     ],
   },
   {
@@ -248,21 +228,21 @@ export const PORTAL_NAV: NavSection[] = [
       {
         label: "Messages",
         href: "/portal/messages",
-        icon: MessagesSquare,
+        icon: "MessagesSquare",
         badgeKey: "unreadMessages",
       },
-      { label: "Discussions", href: "/portal/discussions", icon: MessageCircle },
-      { label: "Meetings", href: "/portal/meetings", icon: CalendarDays },
-      { label: "Voting", href: "/portal/votes", icon: Vote },
-      { label: "Complaints", href: "/portal/complaints", icon: AlertOctagon },
+      { label: "Discussions", href: "/portal/discussions", icon: "MessageCircle" },
+      { label: "Meetings", href: "/portal/meetings", icon: "CalendarDays" },
+      { label: "Voting", href: "/portal/votes", icon: "Vote" },
+      { label: "Complaints", href: "/portal/complaints", icon: "AlertOctagon" },
     ],
   },
   {
     title: "Knowledge centre",
     items: [
-      { label: "Universities", href: "/portal/universities", icon: GraduationCap },
-      { label: "Visa knowledge", href: "/portal/visa", icon: Plane },
-      { label: "Students", href: "/portal/students", icon: Users },
+      { label: "Universities", href: "/portal/universities", icon: "GraduationCap" },
+      { label: "Visa knowledge", href: "/portal/visa", icon: "Plane" },
+      { label: "Students", href: "/portal/students", icon: "Users" },
     ],
   },
 ];
