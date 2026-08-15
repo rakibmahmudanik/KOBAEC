@@ -3,13 +3,13 @@
  *
  * Idempotent — safe to re-run. Two tiers:
  *
- *   Foundation  permission catalogue, system settings, super-admin, founding
- *               policies, discussion categories, universities, visa articles.
- *               Always seeded.
+ *   Foundation  permission catalogue, system settings, super-admin, discussion
+ *               categories, universities, visa articles. Always seeded.
  *
- *   Demo        a stand-in executive committee, five sample member agencies
- *               with their owners, applications, meetings, votes, discussions
- *               and complaints. Only seeded when SEED_DEMO=true.
+ *   Demo        a stand-in executive committee, a sample policy set and
+ *               notices, and five sample member agencies with their owners,
+ *               applications, meetings, votes, discussions and complaints.
+ *               Only seeded when SEED_DEMO=true.
  *
  * The demo tier is opt-in because production now admits members solely through
  * the application and fee-verification flow. Re-running this against the live
@@ -42,14 +42,14 @@ async function main() {
   await seedSettings();
   const superAdmin = await seedSuperAdmin();
   await seedDiscussionCategories();
-  const policyVersions = await seedPolicies(superAdmin.id);
   await seedUniversities();
   await seedVisaArticles(superAdmin.id);
 
   if (SEED_DEMO) {
-    // The real committee is appointed from the admin panel; these are stand-ins
-    // with the seeded password, so they belong with the rest of the demo data.
+    // The real committee is appointed from the admin panel, and the real
+    // policies and notices are written there; these are stand-ins.
     await seedExecutiveCommittee();
+    const policyVersions = await seedPolicies(superAdmin.id);
     const agencies = await seedMemberAgencies();
     await seedPolicyAcceptances(agencies, policyVersions);
     await seedAnnouncements(superAdmin.id);
@@ -60,9 +60,9 @@ async function main() {
     await seedComplaints(superAdmin.id, agencies);
   } else {
     console.info(
-      "  Skipped the stand-in committee, sample agencies, applications,\n" +
-        "  meetings, votes, discussions and complaints.\n" +
-        "  Set SEED_DEMO=true to include them.",
+      "  Skipped the stand-in committee, sample policies and notices, and the\n" +
+        "  sample agencies, applications, meetings, votes, discussions and\n" +
+        "  complaints. Set SEED_DEMO=true to include them.",
     );
   }
 
