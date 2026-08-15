@@ -206,6 +206,7 @@ export default async function UsersPage({
       <DataTable
         columns={columns}
         rows={rows}
+        rowHref={(row) => `/admin/users/${row.id}`}
         emptyTitle="No users match those filters"
       />
 
