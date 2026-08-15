@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { randomBytes } from "crypto";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/session";
+import { sendEmail, emailTemplates } from "@/lib/email";
 import { writeAudit } from "@/lib/audit";
 import { fieldErrors } from "@/lib/validations";
 import { formatDate } from "@/lib/utils";
@@ -16,7 +18,12 @@ export type ExecutiveActionState = {
 };
 
 const positionSchema = z.object({
-  userId: z.string().min(1, "Choose the person holding this seat"),
+  userId: z.string().optional(),
+  /** "existing" picks an account already on the platform; "new" creates one. */
+  personMode: z.enum(["existing", "new"]).default("existing"),
+  newName: z.string().trim().optional(),
+  newEmail: z.string().trim().toLowerCase().optional(),
+  newPhone: z.string().trim().optional(),
   position: z.enum([
     "PRESIDENT",
     "VICE_PRESIDENT",
@@ -73,8 +80,80 @@ export async function saveExecutivePosition(
     return { ok: false, errors: { termEnd: ["Term end must be after term start"] } };
   }
 
+  // A committee can be built from nothing — the first officers will not have
+  // accounts yet, so the appointment form can create one rather than forcing a
+  // detour through Users & roles. No password is set here; they receive a link
+  // and choose their own.
+  let setupToken: { token: string; name: string; email: string } | null = null;
+  let userId = data.userId ?? "";
+
+  if (!positionId && data.personMode === "new") {
+    const name = data.newName ?? "";
+    const email = data.newEmail ?? "";
+
+    if (name.length < 2) {
+      return { ok: false, errors: { newName: ["Enter the officer's full name"] } };
+    }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return { ok: false, errors: { newEmail: ["Enter a valid email address"] } };
+    }
+
+    const clash = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, systemRole: true },
+    });
+    if (clash) {
+      return {
+        ok: false,
+        errors: {
+          newEmail: [
+            `${clash.name} already has an account with this email. Choose "An existing account" and pick them from the list instead.`,
+          ],
+        },
+      };
+    }
+
+    const token = randomBytes(32).toString("hex");
+    const created = await prisma.$transaction(async (tx) => {
+      const account = await tx.user.create({
+        data: {
+          name,
+          email,
+          phone: data.newPhone || null,
+          systemRole: "EXECUTIVE",
+          status: "PENDING_VERIFICATION",
+        },
+      });
+      await tx.verificationToken.create({
+        data: {
+          identifier: email,
+          token,
+          purpose: "PASSWORD_RESET",
+          expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        },
+      });
+      return account;
+    });
+
+    await writeAudit({
+      userId: actor.id,
+      action: "CREATE",
+      entityType: "User",
+      entityId: created.id,
+      entityLabel: name,
+      description: `${actor.name} created an executive account for ${name} (${email}) while appointing them to the committee`,
+    });
+
+    userId = created.id;
+    setupToken = { token, name, email };
+  }
+
+  if (!userId) {
+    return { ok: false, errors: { userId: ["Choose the person holding this seat"] } };
+  }
+
   const user = await prisma.user.findFirst({
-    where: { id: data.userId, deletedAt: null },
+    where: { id: userId, deletedAt: null },
     select: { id: true, name: true, email: true, systemRole: true },
   });
   if (!user) return { ok: false, message: "That account no longer exists." };
@@ -93,7 +172,7 @@ export async function saveExecutivePosition(
   }
 
   const payload = {
-    userId: data.userId,
+    userId,
     position: data.position,
     title: data.title || null,
     termStart: data.termStart,
@@ -154,10 +233,27 @@ export async function saveExecutivePosition(
     });
   }
 
+  if (setupToken) {
+    const template = emailTemplates.passwordReset(setupToken.name, setupToken.token);
+    void sendEmail({
+      to: setupToken.email,
+      subject: "Set up your KOBAEC executive committee account",
+      html: template.html,
+    });
+  }
+
   revalidatePath("/admin/executive");
   revalidatePath("/executive-committee");
+  revalidatePath("/");
 
-  return { ok: true, message: positionId ? "Seat updated." : `${user.name} appointed.` };
+  return {
+    ok: true,
+    message: positionId
+      ? "Seat updated."
+      : setupToken
+        ? `${user.name} appointed. They have been emailed a link to set their password, valid for 7 days.`
+        : `${user.name} appointed.`,
+  };
 }
 
 /**

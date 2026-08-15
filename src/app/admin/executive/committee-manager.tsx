@@ -54,7 +54,15 @@ export function CommitteeManager({
   const [saveState, saveAction] = useActionState(saveExecutivePosition, initialState);
   const [endState, endAction] = useActionState(endExecutiveTerm, initialState);
   const [editing, setEditing] = useState<Seat | null>(null);
-  const [adding, setAdding] = useState(false);
+  // An empty committee has nothing to look at, so open straight on the form
+  // rather than making the first appointment start with a hunt for a button.
+  const [adding, setAdding] = useState(seats.length === 0);
+  // Building a committee from nothing means the officers do not have accounts
+  // yet — the only eligible pick would be the operator's own login, which is
+  // rarely who they mean. So start on "new person" until a committee exists.
+  const [personMode, setPersonMode] = useState(
+    seats.length === 0 || officers.length === 0 ? "new" : "existing",
+  );
 
   useEffect(() => {
     for (const state of [saveState, endState]) {
@@ -101,31 +109,96 @@ export function CommitteeManager({
             <form action={saveAction} className="space-y-4" noValidate>
               {editing && <input type="hidden" name="positionId" value={editing.id} />}
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Person"
-                  htmlFor="userId"
-                  required
-                  error={err.userId}
-                  hint="KOBAEC officers only — agency accounts cannot hold a seat."
-                >
-                  <Select
-                    id="userId"
-                    name="userId"
-                    required
-                    defaultValue={editing?.userId ?? ""}
-                  >
-                    <option value="" disabled>
-                      Choose an officer…
-                    </option>
-                    {officers.map((officer) => (
-                      <option key={officer.id} value={officer.id}>
-                        {officer.name} — {officer.email}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+              {!editing && (
+                <fieldset className="rounded-lg border border-border p-4">
+                  <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Who holds this seat
+                  </legend>
 
+                  <div className="flex flex-wrap gap-4">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="personMode"
+                        value="existing"
+                        checked={personMode === "existing"}
+                        onChange={() => setPersonMode("existing")}
+                        disabled={officers.length === 0}
+                        className="size-4"
+                      />
+                      An existing account
+                      {officers.length === 0 && (
+                        <span className="text-xs text-muted-foreground">(none yet)</span>
+                      )}
+                    </label>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="personMode"
+                        value="new"
+                        checked={personMode === "new"}
+                        onChange={() => setPersonMode("new")}
+                        className="size-4"
+                      />
+                      A new person
+                    </label>
+                  </div>
+
+                  {personMode === "existing" ? (
+                    <Field
+                      label="Person"
+                      htmlFor="userId"
+                      required
+                      error={err.userId}
+                      className="mt-4"
+                      hint="KOBAEC officers only — agency accounts cannot hold a seat."
+                    >
+                      <Select id="userId" name="userId" defaultValue="">
+                        <option value="" disabled>
+                          Choose an officer…
+                        </option>
+                        {officers.map((officer) => (
+                          <option key={officer.id} value={officer.id}>
+                            {officer.name} — {officer.email}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  ) : (
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <Field
+                        label="Full name"
+                        htmlFor="newName"
+                        required
+                        error={err.newName}
+                      >
+                        <Input id="newName" name="newName" autoComplete="off" />
+                      </Field>
+                      <Field
+                        label="Email"
+                        htmlFor="newEmail"
+                        required
+                        error={err.newEmail}
+                        hint="Their sign-in address. They set their own password from an emailed link."
+                      >
+                        <Input
+                          id="newEmail"
+                          name="newEmail"
+                          type="email"
+                          autoComplete="off"
+                        />
+                      </Field>
+                      <Field label="Mobile" htmlFor="newPhone" error={err.newPhone}>
+                        <Input id="newPhone" name="newPhone" placeholder="Optional" />
+                      </Field>
+                    </div>
+                  )}
+                </fieldset>
+              )}
+
+              {editing && <input type="hidden" name="userId" value={editing.userId} />}
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Position" htmlFor="position" required error={err.position}>
                   <Select
                     id="position"
@@ -218,8 +291,10 @@ export function CommitteeManager({
 
               {!editing && (
                 <Alert variant="info">
-                  Appointing someone also grants their account the EXECUTIVE role, so they
-                  can reach the papers the committee decides on.
+                  Appointing someone grants their account the EXECUTIVE role, so they can
+                  reach the papers the committee decides on.
+                  {personMode === "new" &&
+                    " No password is set here — they receive a link to choose their own, valid for 7 days."}
                 </Alert>
               )}
 

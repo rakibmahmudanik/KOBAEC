@@ -3,13 +3,13 @@
  *
  * Idempotent — safe to re-run. Two tiers:
  *
- *   Foundation  permission catalogue, system settings, super-admin, executive
- *               committee, founding policies, discussion categories,
- *               universities, visa articles. Always seeded.
+ *   Foundation  permission catalogue, system settings, super-admin, founding
+ *               policies, discussion categories, universities, visa articles.
+ *               Always seeded.
  *
- *   Demo        five sample member agencies with their owners, applications,
- *               meetings, votes, discussions and complaints. Only seeded when
- *               SEED_DEMO=true.
+ *   Demo        a stand-in executive committee, five sample member agencies
+ *               with their owners, applications, meetings, votes, discussions
+ *               and complaints. Only seeded when SEED_DEMO=true.
  *
  * The demo tier is opt-in because production now admits members solely through
  * the application and fee-verification flow. Re-running this against the live
@@ -41,13 +41,15 @@ async function main() {
   await seedPermissions();
   await seedSettings();
   const superAdmin = await seedSuperAdmin();
-  await seedExecutiveCommittee();
   await seedDiscussionCategories();
   const policyVersions = await seedPolicies(superAdmin.id);
   await seedUniversities();
   await seedVisaArticles(superAdmin.id);
 
   if (SEED_DEMO) {
+    // The real committee is appointed from the admin panel; these are stand-ins
+    // with the seeded password, so they belong with the rest of the demo data.
+    await seedExecutiveCommittee();
     const agencies = await seedMemberAgencies();
     await seedPolicyAcceptances(agencies, policyVersions);
     await seedAnnouncements(superAdmin.id);
@@ -58,8 +60,9 @@ async function main() {
     await seedComplaints(superAdmin.id, agencies);
   } else {
     console.info(
-      "  Skipped sample agencies, applications, meetings, votes, discussions\n" +
-        "  and complaints. Set SEED_DEMO=true to include them.",
+      "  Skipped the stand-in committee, sample agencies, applications,\n" +
+        "  meetings, votes, discussions and complaints.\n" +
+        "  Set SEED_DEMO=true to include them.",
     );
   }
 
