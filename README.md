@@ -1,8 +1,8 @@
 # KOBAEC Platform
 
-Association management platform for **KOBAEC** — the Korea–Bangladesh Association of
-Education Consultancies. Public website, member portal, administration back office,
-policy and compliance system in one Next.js application.
+Association management platform for **KOBAEC** — the Korea Bangladesh Education
+Council. Public website, member portal, administration back office, policy and
+compliance system in one Next.js application.
 
 ---
 

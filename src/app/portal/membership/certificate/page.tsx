@@ -107,9 +107,8 @@ export default async function CertificatePage() {
               {user.agency?.name}
             </h1>
             <p className="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-[#334155]">
-              is a registered member of the Korea–Bangladesh Association of Education
-              Consultancies, and is bound by its published policies, code of conduct and
-              disciplinary procedures.
+              is a registered member of the {org.fullName}, and is bound by its published
+              policies, code of conduct and disciplinary procedures.
             </p>
           </section>
 

@@ -77,7 +77,7 @@ function layout(title: string, body: string, cta?: { label: string; url: string 
         <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
           <tr><td style="background:#0f2942;padding:20px 28px;">
             <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.5px;">KOBAEC</span>
-            <div style="color:#94a3b8;font-size:11px;margin-top:2px;">Korea–Bangladesh Association of Education Consultancies</div>
+            <div style="color:#94a3b8;font-size:11px;margin-top:2px;">Korea Bangladesh Education Council</div>
           </td></tr>
           <tr><td style="padding:28px;">
             <h1 style="margin:0 0 16px;font-size:18px;color:#0f172a;">${title}</h1>

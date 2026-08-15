@@ -10,8 +10,7 @@ import { prisma } from "@/lib/prisma";
 
 export const SETTING_DEFAULTS = {
   "org.name": "KOBAEC",
-  "org.fullName":
-    "Korea–Bangladesh Association of Education Consultancies",
+  "org.fullName": "Korea Bangladesh Education Council",
   "org.tagline":
     "Building Trust, Ethics & Professional Standards in Bangladesh–Korea Education Consultancy",
   "org.logoUrl": "",

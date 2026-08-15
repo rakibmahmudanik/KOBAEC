@@ -31,7 +31,7 @@ export default async function AboutPage() {
             About the association
           </p>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-            Korea–Bangladesh Association of Education Consultancies
+            Korea Bangladesh Education Council
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
             KOBAEC is a membership association of Bangladeshi education consultancy

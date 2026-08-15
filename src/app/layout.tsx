@@ -13,7 +13,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "KOBAEC — Korea–Bangladesh Association of Education Consultancies",
+    default: "KOBAEC — Korea Bangladesh Education Council",
     template: "%s · KOBAEC",
   },
   description:
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "KOBAEC",
-    title: "KOBAEC — Korea–Bangladesh Association of Education Consultancies",
+    title: "KOBAEC — Korea Bangladesh Education Council",
     description:
       "Verified member agencies, published policies and enforced professional standards for Bangladesh–Korea education consultancy.",
   },
