@@ -22,7 +22,10 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge, BooleanBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ActivityTimeline, type TimelineItem } from "@/components/shared/activity-timeline";
+import { StaffManager } from "@/components/shared/staff-manager";
 import { MemberStatusActions } from "@/app/admin/members/[id]/status-actions";
+import { AgencyEditForm } from "@/app/admin/members/[id]/agency-edit-form";
+import { DocumentReview } from "@/app/admin/members/[id]/document-review";
 import {
   formatDate,
   formatBytes,
@@ -48,7 +51,19 @@ export default async function MemberDetailPage({
       owner: { select: { id: true, name: true, email: true, lastLoginAt: true, status: true } },
       staff: {
         where: { deletedAt: null },
-        include: { user: { select: { name: true, email: true, status: true } } },
+        orderBy: [{ isActive: "desc" }, { createdAt: "asc" }],
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              status: true,
+              lastLoginAt: true,
+            },
+          },
+        },
       },
       memberships: { where: { deletedAt: null }, orderBy: { expiryDate: "desc" } },
       documents: { where: { deletedAt: null }, orderBy: { type: "asc" } },
@@ -86,6 +101,7 @@ export default async function MemberDetailPage({
   ]);
 
   const current = agency.memberships[0];
+  const canEdit = user.permissions.has("members.edit");
 
   const timeline: TimelineItem[] = auditTrail.map((log) => ({
     id: log.id,
@@ -179,6 +195,7 @@ export default async function MemberDetailPage({
           <TabsTrigger value="membership">Membership</TabsTrigger>
           <TabsTrigger value="policies">Policies</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
+          {canEdit && <TabsTrigger value="edit">Edit</TabsTrigger>}
         </TabsList>
 
         {/* ── Overview ─────────────────────────────────────────────────── */}
@@ -357,6 +374,11 @@ export default async function MemberDetailPage({
                           {doc.fileName} · {formatBytes(doc.fileSize)}
                           {doc.expiryDate && ` · expires ${formatDate(doc.expiryDate)}`}
                         </p>
+                        {doc.reviewNote && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Note: {doc.reviewNote}
+                          </p>
+                        )}
                       </div>
                       <StatusBadge status={doc.status} />
                       <Button asChild variant="outline" size="sm">
@@ -365,6 +387,17 @@ export default async function MemberDetailPage({
                           View
                         </a>
                       </Button>
+                      {canEdit && (
+                        <DocumentReview
+                          documentId={doc.id}
+                          status={doc.status}
+                          expiryDate={
+                            doc.expiryDate
+                              ? doc.expiryDate.toISOString().slice(0, 10)
+                              : null
+                          }
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -375,34 +408,11 @@ export default async function MemberDetailPage({
 
         {/* ── Staff ────────────────────────────────────────────────────── */}
         <TabsContent value="staff">
-          <Card>
-            <CardContent className="p-5">
-              {agency.staff.length === 0 ? (
-                <EmptyState
-                  icon={Users}
-                  title="No staff accounts"
-                  description="The agency owner creates and manages staff accounts from their portal."
-                  compact
-                />
-              ) : (
-                <ul className="divide-y divide-border">
-                  {agency.staff.map((member) => (
-                    <li
-                      key={member.id}
-                      className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">{member.user.name}</p>
-                        <p className="text-xs text-muted-foreground">{member.user.email}</p>
-                      </div>
-                      <Badge variant="secondary">{humanizeEnum(member.role)}</Badge>
-                      <StatusBadge status={member.user.status} showIcon={false} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <StaffManager
+            agencyId={agency.id}
+            staff={agency.staff}
+            canManage={canEdit}
+          />
         </TabsContent>
 
         {/* ── Membership ───────────────────────────────────────────────── */}
@@ -513,6 +523,39 @@ export default async function MemberDetailPage({
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* ── Edit ─────────────────────────────────────────────────────── */}
+        {canEdit && (
+          <TabsContent value="edit">
+            <AgencyEditForm
+              agency={{
+                id: agency.id,
+                name: agency.name,
+                legalName: agency.legalName,
+                yearEstablished: agency.yearEstablished,
+                tradeLicenseNo: agency.tradeLicenseNo,
+                tinNumber: agency.tinNumber,
+                companyRegNo: agency.companyRegNo,
+                binNumber: agency.binNumber,
+                officeAddress: agency.officeAddress,
+                city: agency.city,
+                district: agency.district,
+                postalCode: agency.postalCode,
+                phone: agency.phone,
+                email: agency.email,
+                website: agency.website,
+                facebookUrl: agency.facebookUrl,
+                ownerName: agency.ownerName,
+                ownerNid: agency.ownerNid,
+                ownerPassport: agency.ownerPassport,
+                ownerPhone: agency.ownerPhone,
+                ownerEmail: agency.ownerEmail,
+                isPubliclyListed: agency.isPubliclyListed,
+                internalNotes: agency.internalNotes,
+              }}
+            />
+          </TabsContent>
+        )}
       </Tabs>
     </>
   );

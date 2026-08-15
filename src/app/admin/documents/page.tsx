@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FolderOpen, Download, Upload } from "lucide-react";
+import { FolderOpen, Download } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -7,8 +7,11 @@ import { requirePermission } from "@/lib/session";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/misc";
 import { EmptyState } from "@/components/shared/empty-state";
+import {
+  DocumentUploader,
+  DocumentActions,
+} from "@/app/admin/documents/document-manager";
 import { SearchInput, FilterSelect, FilterBar } from "@/components/shared/filter-bar";
 import { formatDate, formatBytes, humanizeEnum } from "@/lib/utils";
 
@@ -34,6 +37,8 @@ export default async function AdminDocumentsPage({
     ...(params.q ? { title: { contains: params.q, mode: "insensitive" } } : {}),
   };
 
+  const canUpload = user.permissions.has("documents.upload");
+
   const documents = await prisma.libraryDocument.findMany({
     where,
     orderBy: [{ category: "asc" }, { title: "asc" }],
@@ -54,6 +59,18 @@ export default async function AdminDocumentsPage({
     },
   });
 
+  // Offered as "replaces…" targets on upload. Only the head of each version
+  // chain is a sensible thing to supersede, so anything already superseded is
+  // excluded.
+  const supersedeOptions = canUpload
+    ? await prisma.libraryDocument.findMany({
+        where: { deletedAt: null, nextVersion: null },
+        orderBy: { title: "asc" },
+        select: { id: true, title: true, version: true },
+        take: 100,
+      })
+    : [];
+
   return (
     <>
       <PageHeader
@@ -62,16 +79,7 @@ export default async function AdminDocumentsPage({
         breadcrumbs={[{ label: "Admin", href: "/admin" }, { label: "Documents" }]}
       />
 
-      {user.permissions.has("documents.upload") && (
-        <Alert variant="info" className="mb-5" title="Uploading documents">
-          <span className="flex items-start gap-1.5">
-            <Upload className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            The upload interface ships with the phase 2 document update. The storage
-            layer, access control and audited download route are already in place — files
-            added directly to the library are served securely today.
-          </span>
-        </Alert>
-      )}
+      {canUpload && <DocumentUploader supersedeOptions={supersedeOptions} />}
 
       <FilterBar>
         <SearchInput placeholder="Search documents…" className="w-full sm:max-w-sm" />
@@ -113,7 +121,7 @@ export default async function AdminDocumentsPage({
         <div className="grid gap-3 md:grid-cols-2">
           {documents.map((doc) => (
             <Card key={doc.id}>
-              <CardContent className="flex items-start gap-3 p-4">
+              <CardContent className="flex flex-wrap items-start gap-3 p-4">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <FolderOpen className="size-4" aria-hidden="true" />
                 </span>
@@ -152,6 +160,19 @@ export default async function AdminDocumentsPage({
                 >
                   <Download className="size-4" />
                 </a>
+
+                {canUpload && (
+                  <DocumentActions
+                    document={{
+                      id: doc.id,
+                      title: doc.title,
+                      description: doc.description,
+                      audienceScope: doc.audienceScope,
+                      isPublic: doc.isPublic,
+                    }}
+                    canDelete={user.permissions.has("documents.delete")}
+                  />
+                )}
               </CardContent>
             </Card>
           ))}
