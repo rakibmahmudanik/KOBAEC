@@ -1,38 +1,44 @@
+import Image from "next/image";
+
 import { cn } from "@/lib/utils";
 
 /**
- * KOBAEC mark — an inline SVG rather than an image file so it stays crisp at
- * every size, needs no network request, and inherits currentColor in both
- * themes. The form is a shield (standards, verification) enclosing a linked
- * pair of arcs for the Bangladesh–Korea corridor.
+ * KOBAEC brand assets.
+ *
+ * Two forms, both derived from the supplied logo:
+ *
+ *   KobaecMark      square tile for tight slots (sidebar header, mobile bar).
+ *                   The lockup letterboxed on white — the crescent cannot be
+ *                   isolated because the wordmark sits inside its arc, and a
+ *                   crop that avoids the letters truncates the curve into a
+ *                   plain "C".
+ *
+ *   KobaecWordmark  the full lockup, for anywhere with room to read it. The
+ *                   image already carries the name, so no text is set beside
+ *                   it — that would print "KOBAEC" twice.
+ *
+ * The lockup PNG has a transparent ground so it sits on light and dark
+ * surfaces alike; the tile keeps a white ground so the navy stays legible
+ * against the dark sidebar.
  */
+
 export function KobaecMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0", className)}
-      role="img"
-      aria-label="KOBAEC"
+    <span
+      className={cn(
+        "relative inline-block shrink-0 overflow-hidden rounded-lg bg-white",
+        className,
+      )}
     >
-      <path
-        d="M20 2.5 34.5 7.2v13.4c0 8.3-5.7 14.6-14.5 17.9C11.2 35.2 5.5 28.9 5.5 20.6V7.2L20 2.5Z"
-        className="fill-brand-800 dark:fill-brand-600"
+      <Image
+        src="/kobaec-tile.png"
+        alt=""
+        fill
+        sizes="64px"
+        className="object-contain p-0.5"
+        priority
       />
-      <path
-        d="M20 2.5 34.5 7.2v13.4c0 8.3-5.7 14.6-14.5 17.9C11.2 35.2 5.5 28.9 5.5 20.6V7.2L20 2.5Z"
-        className="stroke-brand-900/30 dark:stroke-brand-300/30"
-        strokeWidth="1"
-      />
-      <path
-        d="M13.5 24.5c0-5 2.9-8.5 6.5-8.5s6.5 3.5 6.5 8.5"
-        className="stroke-white"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="20" cy="13" r="2.6" className="fill-white" />
-    </svg>
+    </span>
   );
 }
 
@@ -44,16 +50,20 @@ export function KobaecWordmark({
   showTagline?: boolean;
 }) {
   return (
-    <span className={cn("flex items-center gap-2.5", className)}>
-      <KobaecMark className="size-9" />
-      <span className="leading-tight">
-        <span className="block text-base font-bold tracking-tight">KOBAEC</span>
-        {showTagline && (
-          <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">
-            Korea–Bangladesh Education Consultancies
-          </span>
-        )}
-      </span>
+    <span className={cn("flex flex-col gap-1.5", className)}>
+      <Image
+        src="/kobaec-logo.png"
+        alt="KOBAEC — Korea Bangladesh Education Council"
+        width={960}
+        height={719}
+        priority
+        className="h-11 w-auto"
+      />
+      {showTagline && (
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          Korea–Bangladesh Education Consultancies
+        </span>
+      )}
     </span>
   );
 }

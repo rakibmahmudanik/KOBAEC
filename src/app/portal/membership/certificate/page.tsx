@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
 import QRCode from "qrcode";
 
@@ -9,7 +10,6 @@ import { getOrgProfile } from "@/lib/settings";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { PrintButton } from "@/components/shared/print-button";
-import { KobaecMark } from "@/components/layout/brand";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import { APP_URL } from "@/lib/env";
 
@@ -83,13 +83,15 @@ export default async function CertificatePage() {
       <div className="mx-auto aspect-[1/1.414] w-full max-w-[820px] border-[10px] border-double border-[#0f2942] bg-white p-10 text-[#0f172a] shadow-lg sm:p-14">
         <div className="flex h-full flex-col">
           <header className="text-center">
-            <div className="mx-auto w-fit">
-              <KobaecMark className="size-16" />
-            </div>
-            <p className="mt-4 text-xl font-bold tracking-[0.2em] text-[#0f2942]">
-              KOBAEC
-            </p>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.15em] text-[#475569]">
+            {/* The lockup carries the name, so it is not repeated beneath. */}
+            <Image
+              src="/kobaec-logo.png"
+              alt="KOBAEC"
+              width={960}
+              height={719}
+              className="mx-auto h-20 w-auto"
+            />
+            <p className="mt-3 text-[10px] uppercase tracking-[0.15em] text-[#475569]">
               {org.fullName}
             </p>
           </header>
