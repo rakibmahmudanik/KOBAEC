@@ -81,6 +81,23 @@ export async function loginAction(
         };
       }
 
+      // An unrecognised cause is an infrastructure fault, not a bad password.
+      // Saying "incorrect password" there sends everyone hunting the wrong
+      // problem, so it is logged and reported honestly instead.
+      if (code === "UNKNOWN") {
+        console.error("[auth] unrecognised sign-in failure", {
+          name: error.name,
+          type: (error as { type?: string }).type,
+          message: error.message,
+          cause: (error.cause as { err?: Error })?.err?.message,
+        });
+        return {
+          ok: false,
+          message:
+            "Sign-in is temporarily unavailable — this is a server problem, not your password. Try again shortly.",
+        };
+      }
+
       return {
         ok: false,
         needsTwoFactor: code === "INVALID_2FA",
@@ -93,14 +110,18 @@ export async function loginAction(
   }
 }
 
-/** Auth.js wraps the thrown LoginError; dig the original code back out. */
+/**
+ * Auth.js wraps the thrown LoginError; dig the original code back out.
+ * Returns "UNKNOWN" when the cause is not one of ours — a missing AUTH_SECRET
+ * or a dead database surfaces here, and must not be reported as a bad password.
+ */
 function extractCode(error: AuthError): string {
   const cause = error.cause as { err?: Error } | undefined;
-  const message = cause?.err?.message ?? error.message ?? "";
+  const message = `${cause?.err?.message ?? ""} ${error.message ?? ""}`;
   const match = Object.keys(ERROR_COPY)
     .concat("TWO_FACTOR_REQUIRED")
     .find((code) => message.includes(code));
-  return match ?? "INVALID_CREDENTIALS";
+  return match ?? "UNKNOWN";
 }
 
 export async function requestPasswordReset(
