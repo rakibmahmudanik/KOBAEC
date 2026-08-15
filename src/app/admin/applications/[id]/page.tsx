@@ -13,6 +13,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { DecisionPanel } from "@/app/admin/applications/[id]/decision-panel";
+import { PaymentPanel } from "@/app/admin/applications/[id]/payment-panel";
+import { getSetting } from "@/lib/settings";
 import { formatDate, formatBytes, humanizeEnum, maskIdentifier } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Application review" };
@@ -35,10 +37,14 @@ export default async function ApplicationDetailPage({
         include: { reviewer: { select: { name: true } } },
       },
       agency: { select: { id: true, membershipId: true, slug: true } },
+      paymentVerifiedBy: { select: { name: true } },
     },
   });
 
   if (!application) notFound();
+
+  const expectedFee = await getSetting<number>("membership.feeAmount", 0);
+  const receipt = application.documents.find((doc) => doc.type === "PAYMENT_RECEIPT");
 
   const timeline: TimelineItem[] = application.reviews.map((review) => ({
     id: review.id,
@@ -155,6 +161,27 @@ export default async function ApplicationDetailPage({
             </CardContent>
           </Card>
 
+          {/* Membership fee */}
+          <PaymentPanel
+            canReview={user.permissions.has("applications.review") && !isDecided}
+            payment={{
+              applicationId: application.id,
+              status: application.paymentStatus,
+              amount: application.paymentAmount?.toString() ?? null,
+              currency: application.paymentCurrency,
+              method: application.paymentMethod,
+              transactionRef: application.paymentTransactionRef,
+              paidOn: application.paymentDate,
+              note: application.paymentNote,
+              verifiedBy: application.paymentVerifiedBy?.name ?? null,
+              verifiedAt: application.paymentVerifiedAt,
+              expectedFee,
+              receipt: receipt
+                ? { fileKey: receipt.fileKey, fileName: receipt.fileName }
+                : null,
+            }}
+          />
+
           {/* Documents */}
           <Card>
             <CardHeader>
@@ -211,6 +238,7 @@ export default async function ApplicationDetailPage({
               currentStatus={application.status}
               canApprove={user.permissions.has("applications.approve")}
               canReject={user.permissions.has("applications.reject")}
+              paymentStatus={application.paymentStatus}
             />
           )}
 

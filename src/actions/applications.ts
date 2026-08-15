@@ -12,6 +12,7 @@ import { sendEmail, emailTemplates } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getRequestMeta } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
+import { getSetting } from "@/lib/settings";
 
 export type ActionState = {
   ok: boolean;
@@ -28,6 +29,7 @@ const DOCUMENT_SLOTS: { field: string; type: DocumentType; label: string; requir
   { field: "doc_owner_nid", type: "OWNER_NID", label: "Owner NID", required: true },
   { field: "doc_owner_passport", type: "OWNER_PASSPORT", label: "Owner passport", required: false },
   { field: "doc_office_photo", type: "OFFICE_PHOTO", label: "Office photographs", required: false },
+  { field: "doc_payment_receipt", type: "PAYMENT_RECEIPT", label: "Membership fee payment receipt", required: true },
 ];
 
 /**
@@ -142,6 +144,12 @@ export async function submitMembershipApplication(
       ownerPhone: data.ownerPhone,
       ownerEmail: data.ownerEmail,
       requestedType: data.requestedType,
+      paymentStatus: "SUBMITTED",
+      paymentAmount: data.paymentAmount,
+      paymentCurrency: await getSetting<string>("membership.currency", "BDT"),
+      paymentMethod: data.paymentMethod,
+      paymentTransactionRef: data.paymentTransactionRef,
+      paymentDate: data.paymentDate,
     },
   });
 
@@ -210,6 +218,13 @@ export async function lookupApplicationStatus(reference: string, email: string) 
       decisionNote: true,
       rejectionReason: true,
       interviewScheduledAt: true,
+      paymentStatus: true,
+      paymentAmount: true,
+      paymentCurrency: true,
+      paymentMethod: true,
+      paymentTransactionRef: true,
+      paymentDate: true,
+      paymentNote: true,
       agency: { select: { membershipId: true, slug: true } },
       documents: {
         where: { deletedAt: null },

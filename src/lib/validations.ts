@@ -104,8 +104,31 @@ export const applicationOwnerSchema = z.object({
   ownerEmail: z.string().trim().toLowerCase().email("Enter a valid email address"),
 });
 
+/**
+ * Membership fee details submitted with the application.
+ *
+ * The applicant states what they paid and uploads the receipt; nothing is
+ * taken on trust. The secretariat checks the stated figure and reference
+ * against the receipt image before the application can be approved.
+ */
+export const applicationPaymentSchema = z.object({
+  paymentAmount: z.coerce
+    .number({ invalid_type_error: "Enter the amount you paid" })
+    .positive("Enter the amount you paid"),
+  paymentMethod: z.enum(
+    ["BKASH", "NAGAD", "ROCKET", "BANK_TRANSFER", "CASH", "CHEQUE"],
+    { errorMap: () => ({ message: "Choose how you paid" }) },
+  ),
+  paymentTransactionRef: z
+    .string()
+    .trim()
+    .min(4, "Enter the transaction ID or reference from your receipt"),
+  paymentDate: z.coerce.date({ invalid_type_error: "Enter the date you paid" }),
+});
+
 export const membershipApplicationSchema = applicationAgencySchema
   .merge(applicationOwnerSchema)
+  .merge(applicationPaymentSchema)
   .extend({
     requestedType: z
       .enum(["GENERAL", "ASSOCIATE", "FOUNDING", "HONORARY"])
@@ -116,6 +139,15 @@ export const membershipApplicationSchema = applicationAgencySchema
       }),
     }),
   });
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  BKASH: "bKash",
+  NAGAD: "Nagad",
+  ROCKET: "Rocket",
+  BANK_TRANSFER: "Bank transfer",
+  CASH: "Cash",
+  CHEQUE: "Cheque",
+};
 
 export type MembershipApplicationInput = z.infer<typeof membershipApplicationSchema>;
 

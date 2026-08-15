@@ -12,11 +12,16 @@ import {
 } from "@/lib/validations";
 import {
   generateMembershipId,
+  generatePaymentReference,
   uniqueAgencySlug,
 } from "@/lib/identifiers";
 import { slugify } from "@/lib/utils";
 import { writeAudit } from "@/lib/audit";
 import { recomputeStanding } from "@/lib/good-standing";
+import {
+  canApproveApplication,
+  approvalBlockedReason,
+} from "@/lib/application-payment";
 import { sendEmail, emailTemplates } from "@/lib/email";
 import { notify } from "@/lib/notifications";
 import { getSetting } from "@/lib/settings";
@@ -26,6 +31,105 @@ export type MemberActionState = {
   message?: string;
   errors?: Record<string, string[]>;
 };
+
+/**
+ * Confirms or rejects the membership fee an applicant says they paid.
+ *
+ * Deliberately separate from the application decision: an officer checks the
+ * receipt against the bank or mobile-money record, and only once that lands
+ * can anyone approve the application. Rejecting sends the applicant back to
+ * correct the payment without rejecting the application itself.
+ */
+export async function verifyApplicationPayment(
+  _prev: MemberActionState,
+  formData: FormData,
+): Promise<MemberActionState> {
+  const user = await requirePermission("applications.review");
+
+  const applicationId = String(formData.get("applicationId") ?? "");
+  const outcome = String(formData.get("outcome") ?? "");
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (outcome !== "VERIFIED" && outcome !== "REJECTED") {
+    return { ok: false, message: "Unknown payment decision." };
+  }
+
+  if (outcome === "REJECTED" && note.length < 10) {
+    return {
+      ok: false,
+      errors: { note: ["Say what is wrong with the payment — the applicant sees this"] },
+    };
+  }
+
+  const application = await prisma.membershipApplication.findFirst({
+    where: { id: applicationId, deletedAt: null },
+    select: {
+      id: true,
+      referenceNumber: true,
+      agencyName: true,
+      email: true,
+      status: true,
+      paymentStatus: true,
+      paymentAmount: true,
+      paymentCurrency: true,
+    },
+  });
+  if (!application) return { ok: false, message: "Application not found." };
+
+  if (application.status === "APPROVED") {
+    return {
+      ok: false,
+      message: "This application is already approved; its payment is settled.",
+    };
+  }
+
+  if (application.paymentStatus === "NOT_SUBMITTED") {
+    return {
+      ok: false,
+      message: "No payment has been submitted for this application yet.",
+    };
+  }
+
+  await prisma.membershipApplication.update({
+    where: { id: applicationId },
+    data: {
+      paymentStatus: outcome,
+      paymentNote: note || null,
+      paymentVerifiedById: user.id,
+      paymentVerifiedAt: new Date(),
+    },
+  });
+
+  await writeAudit({
+    userId: user.id,
+    action: outcome === "VERIFIED" ? "APPROVE" : "REJECT",
+    entityType: "MembershipApplication",
+    entityId: applicationId,
+    entityLabel: application.agencyName,
+    description: `${user.name} marked the membership fee for ${application.referenceNumber} as ${outcome.toLowerCase()}${note ? `. Note: ${note}` : ""}`,
+    oldValue: { paymentStatus: application.paymentStatus },
+    newValue: { paymentStatus: outcome },
+  });
+
+  if (outcome === "REJECTED") {
+    void sendEmail({
+      to: application.email,
+      subject: `Payment could not be verified — ${application.referenceNumber}`,
+      html: `<p>Dear ${application.agencyName},</p><p>We could not verify the membership fee payment submitted with your application <strong>${application.referenceNumber}</strong>.</p><p><strong>Reason:</strong> ${note}</p><p>Please contact the KOBAEC secretariat with a correct receipt so your application can proceed.</p>`,
+    });
+  }
+
+  revalidatePath("/admin/applications");
+  revalidatePath(`/admin/applications/${applicationId}`);
+
+  return {
+    ok: true,
+    message:
+      outcome === "VERIFIED"
+        ? "Payment verified. The application can now be approved."
+        : "Payment rejected and the applicant notified.",
+  };
+}
 
 /**
  * Advances a membership application through its workflow.
@@ -69,6 +173,17 @@ export async function decideApplication(
     return {
       ok: false,
       errors: { comment: ["A reason is required when rejecting an application"] },
+    };
+  }
+
+  // Membership is admission in exchange for a paid fee. Approving before the
+  // receipt is checked would create a member and a membership ID against money
+  // nobody has confirmed arrived, so the gate is enforced here rather than
+  // left to the reviewer to remember.
+  if (decision === "APPROVED" && !canApproveApplication(application.paymentStatus)) {
+    return {
+      ok: false,
+      message: `This application cannot be approved because ${approvalBlockedReason(application.paymentStatus)}. Verify the payment receipt first.`,
     };
   }
 
@@ -138,6 +253,7 @@ export async function decideApplication(
 
   // ── Approval ────────────────────────────────────────────────────────────
   const membershipId = await generateMembershipId();
+  const paymentReference = await generatePaymentReference();
   const slug = await uniqueAgencySlug(slugify(application.agencyName));
   const durationMonths = await getSetting<number>("membership.durationMonths", 12);
   const feeAmount = await getSetting<number>("membership.feeAmount", 0);
@@ -227,7 +343,8 @@ export async function decideApplication(
         expiryDate,
         feeAmount,
         currency,
-        feePaid: false,
+        // The fee was verified before this point, so the term starts paid.
+        feePaid: true,
       },
     });
 
@@ -235,6 +352,33 @@ export async function decideApplication(
     await tx.agencyDocument.updateMany({
       where: { applicationId: application.id },
       data: { agencyId: agency.id },
+    });
+
+    // Move the verified fee into the payment ledger, where the rest of the
+    // agency's financial history lives. The receipt file follows it across so
+    // the record is self-contained.
+    const receipt = await tx.agencyDocument.findFirst({
+      where: { applicationId: application.id, type: "PAYMENT_RECEIPT", deletedAt: null },
+      select: { fileKey: true },
+    });
+
+    await tx.payment.create({
+      data: {
+        referenceNumber: paymentReference,
+        agencyId: agency.id,
+        membershipId: membership.id,
+        type: "MEMBERSHIP_FEE",
+        status: "VERIFIED",
+        amount: application.paymentAmount ?? feeAmount,
+        currency: application.paymentCurrency,
+        method: application.paymentMethod,
+        transactionRef: application.paymentTransactionRef,
+        paidAt: application.paymentDate,
+        receiptFileKey: receipt?.fileKey ?? null,
+        verifiedById: application.paymentVerifiedById,
+        verifiedAt: application.paymentVerifiedAt,
+        note: `Membership fee submitted with application ${application.referenceNumber}`,
+      },
     });
 
     await tx.membershipApplication.update({

@@ -1,12 +1,23 @@
 /**
  * KOBAEC seed.
  *
- * Idempotent — safe to re-run. Creates the permission catalogue, system
- * settings, a super-admin account, the executive committee, the founding
- * policy set, discussion categories, and a realistic sample membership so
- * every dashboard has something meaningful to render.
+ * Idempotent — safe to re-run. Two tiers:
  *
- *   npm run db:seed
+ *   Foundation  permission catalogue, system settings, super-admin, executive
+ *               committee, founding policies, discussion categories,
+ *               universities, visa articles. Always seeded.
+ *
+ *   Demo        five sample member agencies with their owners, applications,
+ *               meetings, votes, discussions and complaints. Only seeded when
+ *               SEED_DEMO=true.
+ *
+ * The demo tier is opt-in because production now admits members solely through
+ * the application and fee-verification flow. Re-running this against the live
+ * database would otherwise resurrect five fictional agencies into the public
+ * member directory.
+ *
+ *   npm run db:seed                 foundation only
+ *   SEED_DEMO=true npm run db:seed  foundation + sample data
  */
 
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -20,8 +31,12 @@ const prisma = new PrismaClient();
 const SUPER_ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL ?? "admin@kobaec.org";
 const SUPER_ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe!2026";
 
+const SEED_DEMO = process.env.SEED_DEMO === "true";
+
 async function main() {
-  console.info("Seeding KOBAEC platform…\n");
+  console.info(
+    `Seeding KOBAEC platform… (${SEED_DEMO ? "foundation + demo data" : "foundation only"})\n`,
+  );
 
   await seedPermissions();
   await seedSettings();
@@ -29,16 +44,24 @@ async function main() {
   await seedExecutiveCommittee();
   await seedDiscussionCategories();
   const policyVersions = await seedPolicies(superAdmin.id);
-  const agencies = await seedMemberAgencies();
-  await seedPolicyAcceptances(agencies, policyVersions);
-  await seedAnnouncements(superAdmin.id);
-  await seedApplications();
-  await seedMeetings(superAdmin.id, agencies);
-  await seedVotes(superAdmin.id, agencies);
-  await seedDiscussions(agencies);
-  await seedComplaints(superAdmin.id, agencies);
   await seedUniversities();
   await seedVisaArticles(superAdmin.id);
+
+  if (SEED_DEMO) {
+    const agencies = await seedMemberAgencies();
+    await seedPolicyAcceptances(agencies, policyVersions);
+    await seedAnnouncements(superAdmin.id);
+    await seedApplications();
+    await seedMeetings(superAdmin.id, agencies);
+    await seedVotes(superAdmin.id, agencies);
+    await seedDiscussions(agencies);
+    await seedComplaints(superAdmin.id, agencies);
+  } else {
+    console.info(
+      "  Skipped sample agencies, applications, meetings, votes, discussions\n" +
+        "  and complaints. Set SEED_DEMO=true to include them.",
+    );
+  }
 
   console.info("\nSeed complete.");
   console.info("─".repeat(60));

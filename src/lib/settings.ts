@@ -28,6 +28,11 @@ export const SETTING_DEFAULTS = {
   "membership.renewalReminderDays": [60, 30, 14, 7, 1],
   "membership.gracePeriodDays": 30,
 
+  /// Shown on the application form so applicants know where to send the fee.
+  /// Edit under Settings — the placeholders below are not real accounts.
+  "membership.paymentInstructions":
+    "Bank transfer: KOBAEC, Account 0000 0000 0000, Example Bank, Gulshan Branch, Dhaka.\nbKash / Nagad (merchant): 01XXXXXXXXX.\nUse your agency name as the payment reference, then upload the receipt below.",
+
   "standing.requireFeePaid": true,
   "standing.requireDocumentsValid": true,
   "standing.requirePoliciesAccepted": true,

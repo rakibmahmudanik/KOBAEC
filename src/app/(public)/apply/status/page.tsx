@@ -188,6 +188,33 @@ export default async function ApplicationStatusPage({
                   </p>
                 </div>
               )}
+
+              {application.status !== "APPROVED" &&
+                application.paymentStatus !== "NOT_SUBMITTED" && (
+                  <div className="mt-4 rounded-lg border border-border p-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Membership fee
+                    </p>
+                    <p className="mt-1 text-sm">
+                      {application.paymentStatus === "VERIFIED"
+                        ? "Your payment has been verified. No further action is needed on the fee."
+                        : application.paymentStatus === "REJECTED"
+                          ? "We could not verify your payment. Contact the secretariat with a correct receipt, quoting your reference number."
+                          : "Your receipt is with the secretariat for verification. Your application cannot be approved until this is confirmed."}
+                    </p>
+                    {application.paymentTransactionRef && (
+                      <p className="mt-1.5 font-mono text-xs text-muted-foreground">
+                        Reference {application.paymentTransactionRef}
+                      </p>
+                    )}
+                    {application.paymentStatus === "REJECTED" && application.paymentNote && (
+                      <p className="mt-2 text-sm">
+                        <span className="text-muted-foreground">Reason: </span>
+                        {application.paymentNote}
+                      </p>
+                    )}
+                  </div>
+                )}
             </CardContent>
           </Card>
 

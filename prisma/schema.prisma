@@ -106,7 +106,17 @@ enum DocumentType {
   OFFICE_PHOTO
   BANK_STATEMENT
   VAT_CERTIFICATE
+  PAYMENT_RECEIPT
   OTHER
+}
+
+/// Verification state of the membership fee paid alongside an application.
+/// Approval is blocked until this reaches VERIFIED.
+enum ApplicationPaymentStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  VERIFIED
+  REJECTED
 }
 
 enum DocumentStatus {
@@ -428,6 +438,7 @@ model User {
   ownedAgency         Agency?                 @relation("AgencyOwner")
   staffProfile        AgencyStaff?
   submittedApps       MembershipApplication[] @relation("ApplicationSubmitter")
+  verifiedAppPayments MembershipApplication[] @relation("ApplicationPaymentVerifier")
   reviewedApps        ApplicationReview[]
   uploadedDocs        AgencyDocument[]        @relation("DocumentUploader")
   reviewedDocs        AgencyDocument[]        @relation("DocumentReviewer")
@@ -784,6 +795,20 @@ model MembershipApplication {
 
   requestedType MembershipType @default(GENERAL)
 
+  // ── membership fee paid with the application ─────────────────────────────
+  // Held on the application rather than in Payment because no Agency exists
+  // yet to own a Payment row. On approval this is copied into a real Payment
+  // against the new agency, so the ledger stays in one place afterwards.
+  paymentStatus         ApplicationPaymentStatus @default(NOT_SUBMITTED)
+  paymentAmount         Decimal?                 @db.Decimal(12, 2)
+  paymentCurrency       String                   @default("BDT")
+  paymentMethod         String?
+  paymentTransactionRef String?
+  paymentDate           DateTime?
+  paymentVerifiedById   String?
+  paymentVerifiedAt     DateTime?
+  paymentNote           String?                  @db.Text
+
   submittedById String?
   submittedAt   DateTime?
   decidedAt     DateTime?
@@ -799,6 +824,7 @@ model MembershipApplication {
 
   agency      Agency?             @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   submittedBy User?               @relation("ApplicationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  paymentVerifiedBy User?         @relation("ApplicationPaymentVerifier", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
   documents   AgencyDocument[]
   reviews     ApplicationReview[]
 
@@ -806,6 +832,7 @@ model MembershipApplication {
   @@index([agencyId])
   @@index([submittedAt])
   @@index([email])
+  @@index([paymentStatus])
   @@map("membership_applications")
 }
 

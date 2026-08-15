@@ -21,6 +21,7 @@ export default async function ApplyPage() {
     "membership.feeAmount",
     "membership.currency",
     "membership.durationMonths",
+    "membership.paymentInstructions",
   ]);
 
   return (
@@ -38,7 +39,7 @@ export default async function ApplyPage() {
             settings["membership.feeAmount"] as number,
             settings["membership.currency"] as string,
           )}
-          hint="Payable after approval"
+          hint="Payable with this application"
         />
         <FactCard
           label="Membership term"
@@ -56,6 +57,10 @@ export default async function ApplyPage() {
             the application.
           </li>
           <li>
+            Pay the membership fee before you submit, and have the receipt ready to
+            upload. Applications without a verifiable receipt cannot be approved.
+          </li>
+          <li>
             Use the agency&apos;s official email address. Approval notices, the membership ID
             and portal access all go to it.
           </li>
@@ -69,7 +74,11 @@ export default async function ApplyPage() {
         </ul>
       </Alert>
 
-      <ApplicationForm />
+      <ApplicationForm
+        fee={settings["membership.feeAmount"] as number}
+        currency={settings["membership.currency"] as string}
+        paymentInstructions={settings["membership.paymentInstructions"] as string}
+      />
 
       <Card className="mt-8 border-dashed">
         <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">

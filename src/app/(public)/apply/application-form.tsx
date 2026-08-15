@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Building2, User, FolderUp, ShieldCheck } from "lucide-react";
+import { Building2, User, FolderUp, ShieldCheck, Receipt } from "lucide-react";
 
 import {
   submitMembershipApplication,
@@ -17,7 +17,15 @@ import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
 const initialState: ActionState = { ok: false };
 
-export function ApplicationForm() {
+export function ApplicationForm({
+  fee,
+  currency,
+  paymentInstructions,
+}: {
+  fee: number;
+  currency: string;
+  paymentInstructions: string;
+}) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
   const err = state.errors ?? {};
 
@@ -193,6 +201,99 @@ export function ApplicationForm() {
             label="Office photographs"
             description="Optional · exterior signage and interior"
             multiple
+          />
+        </div>
+      </FormSection>
+
+      {/* ── Membership fee ──────────────────────────────────────────────── */}
+      <FormSection
+        icon={Receipt}
+        title="Membership fee payment"
+        description="Pay the fee first, then record it here. Your application cannot be approved until the secretariat has checked the receipt against our records."
+      >
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
+          <p className="text-sm">
+            Amount due:{" "}
+            <strong className="text-base">
+              {new Intl.NumberFormat("en-BD", {
+                style: "currency",
+                currency,
+                maximumFractionDigits: 0,
+              }).format(fee)}
+            </strong>
+          </p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+            {paymentInstructions}
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Amount paid"
+            htmlFor="paymentAmount"
+            required
+            error={err.paymentAmount}
+            hint={`In ${currency}. Enter what you actually transferred.`}
+          >
+            <Input
+              id="paymentAmount"
+              name="paymentAmount"
+              type="number"
+              min={1}
+              step="0.01"
+              defaultValue={fee}
+              required
+            />
+          </Field>
+
+          <Field
+            label="How you paid"
+            htmlFor="paymentMethod"
+            required
+            error={err.paymentMethod}
+          >
+            <Select id="paymentMethod" name="paymentMethod" defaultValue="BANK_TRANSFER" required>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="BKASH">bKash</option>
+              <option value="NAGAD">Nagad</option>
+              <option value="ROCKET">Rocket</option>
+              <option value="CHEQUE">Cheque</option>
+              <option value="CASH">Cash</option>
+            </Select>
+          </Field>
+
+          <Field
+            label="Transaction ID or reference"
+            htmlFor="paymentTransactionRef"
+            required
+            error={err.paymentTransactionRef}
+            hint="The TrxID, cheque number or bank reference shown on your receipt."
+          >
+            <Input id="paymentTransactionRef" name="paymentTransactionRef" required />
+          </Field>
+
+          <Field
+            label="Date paid"
+            htmlFor="paymentDate"
+            required
+            error={err.paymentDate}
+          >
+            <Input
+              id="paymentDate"
+              name="paymentDate"
+              type="date"
+              max={new Date().toISOString().slice(0, 10)}
+              required
+            />
+          </Field>
+        </div>
+
+        <div className="mt-5">
+          <FileUploader
+            name="doc_payment_receipt"
+            label="Payment receipt"
+            description="Required · bank slip, bKash/Nagad confirmation screenshot or stamped receipt. The transaction ID must be readable."
+            required
           />
         </div>
       </FormSection>

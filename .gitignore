@@ -47,3 +47,7 @@ prisma/*.db-journal
 
 .vercel
 .env*
+
+# Database snapshots — contain password hashes and member PII, never commit
+kobaec-backup-*.json
+tmp-*.cjs

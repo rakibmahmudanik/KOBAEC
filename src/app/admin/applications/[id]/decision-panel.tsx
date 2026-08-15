@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { Gavel } from "lucide-react";
 
 import { decideApplication, type MemberActionState } from "@/actions/members";
+import { canApproveApplication } from "@/lib/application-payment";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -20,21 +21,29 @@ export function DecisionPanel({
   currentStatus,
   canApprove,
   canReject,
+  paymentStatus,
 }: {
   applicationId: string;
   currentStatus: string;
   canApprove: boolean;
   canReject: boolean;
+  paymentStatus: string;
 }) {
   const [state, formAction] = useActionState(decideApplication, initialState);
   const [decision, setDecision] = useState("UNDER_REVIEW");
+
+  // The server refuses approval until the fee is verified; the option is
+  // withheld here too so the block is visible before someone commits to it.
+  const feeVerified = canApproveApplication(paymentStatus);
 
   const options = [
     { value: "UNDER_REVIEW", label: "Move to under review" },
     { value: "DOCUMENTS_REQUIRED", label: "Request further documents" },
     { value: "INTERVIEW_REQUIRED", label: "Require an interview" },
     { value: "EXECUTIVE_REVIEW", label: "Refer to executive committee" },
-    ...(canApprove ? [{ value: "APPROVED", label: "Approve membership" }] : []),
+    ...(canApprove && feeVerified
+      ? [{ value: "APPROVED", label: "Approve membership" }]
+      : []),
     ...(canReject ? [{ value: "REJECTED", label: "Reject application" }] : []),
   ].filter((o) => o.value !== currentStatus);
 
@@ -51,6 +60,16 @@ export function DecisionPanel({
         {state.message && (
           <Alert variant={state.ok ? "success" : "destructive"} className="mb-4">
             {state.message}
+          </Alert>
+        )}
+
+        {canApprove && !feeVerified && (
+          <Alert variant="warning" className="mb-4" title="Approval is locked">
+            {paymentStatus === "REJECTED"
+              ? "The membership fee payment was rejected. The applicant must submit a valid receipt before this application can be approved."
+              : paymentStatus === "NOT_SUBMITTED"
+                ? "No membership fee payment has been recorded against this application."
+                : "Confirm the membership fee receipt above first. Approval becomes available once the payment is verified."}
           </Alert>
         )}
 
