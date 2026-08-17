@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, History, Download, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, History, CheckCircle2 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/session";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
 import { AcceptPolicyCard } from "@/app/portal/policies/accept-policy-card";
 import { formatDate, humanizeEnum, daysUntil } from "@/lib/utils";
 import { policyPdfUrl } from "@/lib/policy-pdf";
+import { DocumentReader } from "@/components/shared/document-reader";
 
 export const metadata: Metadata = { title: "Policy" };
 export const dynamic = "force-dynamic";
@@ -154,18 +154,18 @@ export default async function PortalPolicyPage({
         </Card>
       )}
 
-      {selected.pdfFileKey && (
-        <Button asChild variant="outline" size="sm" className="mt-5">
-          <a href={policyPdfUrl(selected.pdfFileKey)} target="_blank" rel="noreferrer">
-            <Download className="size-3.5" />
-            Download PDF
-          </a>
-        </Button>
-      )}
-
       <div className="mt-8">
         <PolicyContent content={selected.content} />
       </div>
+
+      {selected.pdfFileKey && (
+        <DocumentReader
+          src={policyPdfUrl(selected.pdfFileKey)}
+          title={`${policy.title} — full document`}
+          className="mt-8"
+          initialHeight={720}
+        />
+      )}
 
       {needsAcceptance && (
         <div className="mt-10">

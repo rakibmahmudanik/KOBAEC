@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, History, Download } from "lucide-react";
+import { ArrowLeft, History } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import { policyPdfUrl } from "@/lib/policy-pdf";
+import { DocumentReader } from "@/components/shared/document-reader";
 
 export const revalidate = 600;
 
@@ -147,18 +147,21 @@ export default async function PublicPolicyPage({
         </Card>
       )}
 
-      {selected.pdfFileKey && (
-        <Button asChild variant="outline" size="sm" className="mt-5">
-          <a href={policyPdfUrl(selected.pdfFileKey)} target="_blank" rel="noreferrer">
-            <Download className="size-3.5" />
-            Download PDF
-          </a>
-        </Button>
-      )}
-
       <article className="prose-kobaec mt-8">
         <PolicyContent content={selected.content} />
       </article>
+
+      {/* The attached document is read on the page, not handed over as a
+          download — for the rules it is the authoritative text, so it should
+          not take a round trip through someone's downloads folder. */}
+      {selected.pdfFileKey && (
+        <DocumentReader
+          src={policyPdfUrl(selected.pdfFileKey)}
+          title={`${policy.title} — full document`}
+          className="mt-8"
+          initialHeight={720}
+        />
+      )}
 
       {/* Version history — the archive is the point, so it is on the page. */}
       {policy.versions.length > 1 && (
