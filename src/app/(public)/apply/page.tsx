@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { getSettings } from "@/lib/settings";
+import { prisma } from "@/lib/prisma";
+import { policyPdfUrl } from "@/lib/policy-pdf";
 import { formatCurrency } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -23,6 +25,15 @@ export default async function ApplyPage() {
     "membership.durationMonths",
     "membership.paymentInstructions",
   ]);
+
+  const rules = await prisma.policyVersion.findFirst({
+    where: {
+      status: "PUBLISHED",
+      policy: { slug: "rules-and-regulations", deletedAt: null },
+    },
+    orderBy: { versionNumber: "desc" },
+    select: { version: true, pdfFileKey: true },
+  });
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
@@ -78,6 +89,12 @@ export default async function ApplyPage() {
         fee={settings["membership.feeAmount"] as number}
         currency={settings["membership.currency"] as string}
         paymentInstructions={settings["membership.paymentInstructions"] as string}
+        rulesPdfUrl={
+          rules?.pdfFileKey
+            ? policyPdfUrl(rules.pdfFileKey)
+            : "/policies/rules-and-regulations"
+        }
+        rulesVersion={rules?.version ?? null}
       />
 
       <Card className="mt-8 border-dashed">

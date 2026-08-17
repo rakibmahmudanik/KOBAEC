@@ -843,6 +843,23 @@ model MembershipApplication {
   paymentVerifiedAt     DateTime?
   paymentNote           String?                  @db.Text
 
+  // ── rules acceptance and signature ───────────────────────────────────────
+  // The drawn signature is held inline as a PNG data URL rather than as a
+  // storage object. It is a few kilobytes, it is part of the legal record of
+  // the application, and keeping it in the row means it can never be orphaned
+  // by a storage misconfiguration or lost when a bucket is re-pointed.
+  signatureData      String? @db.Text
+  /// Typed full name of the person who signed, alongside the drawn mark.
+  signatoryName      String?
+  /// Their stated authority to bind the agency, e.g. "Proprietor".
+  signatoryRole      String?
+  signedAt           DateTime?
+  signatureIp        String?
+  signatureUserAgent String? @db.Text
+  /// The exact rules version accepted, so a later revision cannot rewrite
+  /// what this applicant actually agreed to.
+  rulesVersionId     String?
+
   submittedById String?
   submittedAt   DateTime?
   decidedAt     DateTime?
@@ -859,6 +876,7 @@ model MembershipApplication {
   agency      Agency?             @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   submittedBy User?               @relation("ApplicationSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
   paymentVerifiedBy User?         @relation("ApplicationPaymentVerifier", fields: [paymentVerifiedById], references: [id], onDelete: SetNull)
+  rulesVersion      PolicyVersion? @relation("ApplicationRulesVersion", fields: [rulesVersionId], references: [id], onDelete: SetNull)
   documents   AgencyDocument[]
   reviews     ApplicationReview[]
 
@@ -992,9 +1010,10 @@ model PolicyVersion {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  policy      Policy             @relation(fields: [policyId], references: [id], onDelete: Cascade)
-  author      User?              @relation("PolicyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
-  acceptances PolicyAcceptance[]
+  policy       Policy             @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  author       User?              @relation("PolicyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  acceptances  PolicyAcceptance[]
+  applications MembershipApplication[] @relation("ApplicationRulesVersion")
 
   @@unique([policyId, versionNumber])
   @@index([policyId, status])
@@ -1014,6 +1033,11 @@ model PolicyAcceptance {
   acceptedAt   DateTime @default(now())
   ipAddress    String?
   userAgent    String?
+
+  /// Carried across from the membership application when the acceptance was
+  /// made by signing, so the signed mark stays attached to what was signed.
+  signatureData String? @db.Text
+  signatoryName String?
 
   policyVersion PolicyVersion @relation(fields: [policyVersionId], references: [id], onDelete: Cascade)
   agency        Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)

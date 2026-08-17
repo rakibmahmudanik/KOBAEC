@@ -12,6 +12,7 @@ import { sendEmail, emailTemplates } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getRequestMeta } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
+import { validateSignature } from "@/lib/signature";
 import { getSetting } from "@/lib/settings";
 
 export type ActionState = {
@@ -44,7 +45,7 @@ export async function submitMembershipApplication(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const { ipAddress } = await getRequestMeta();
+  const { ipAddress, userAgent } = await getRequestMeta();
 
   const limit = await checkRateLimit(`application:${ipAddress ?? "unknown"}`, {
     max: 5,
@@ -103,6 +104,25 @@ export async function submitMembershipApplication(
     };
   }
 
+  // The signature is checked before anything is created — an application that
+  // is not properly signed should not exist at all, and the pad posts a valid
+  // PNG even when nobody drew on it.
+  const signature = validateSignature(formData.get("signature"));
+  if (!signature.ok) {
+    return { ok: false, message: signature.error, errors: { signature: [signature.error] } };
+  }
+
+  // Pin the exact rules version being signed, so a later revision cannot
+  // rewrite what this applicant actually agreed to.
+  const rulesVersion = await prisma.policyVersion.findFirst({
+    where: {
+      status: "PUBLISHED",
+      policy: { slug: "rules-and-regulations", deletedAt: null },
+    },
+    orderBy: { versionNumber: "desc" },
+    select: { id: true, version: true },
+  });
+
   // Validate required documents before creating anything.
   const uploads: { type: DocumentType; file: File }[] = [];
   for (const slot of DOCUMENT_SLOTS) {
@@ -150,6 +170,13 @@ export async function submitMembershipApplication(
       paymentMethod: data.paymentMethod,
       paymentTransactionRef: data.paymentTransactionRef,
       paymentDate: data.paymentDate,
+      signatureData: signature.dataUrl,
+      signatoryName: data.signatoryName,
+      signatoryRole: data.signatoryRole,
+      signedAt: new Date(),
+      signatureIp: ipAddress,
+      signatureUserAgent: userAgent,
+      rulesVersionId: rulesVersion?.id ?? null,
     },
   });
 
@@ -190,7 +217,7 @@ export async function submitMembershipApplication(
     entityType: "MembershipApplication",
     entityId: application.id,
     entityLabel: data.agencyName,
-    description: `Membership application ${referenceNumber} submitted by ${data.agencyName}`,
+    description: `Membership application ${referenceNumber} submitted by ${data.agencyName}, signed by ${data.signatoryName} (${data.signatoryRole}) accepting rules version ${rulesVersion?.version ?? "unversioned"}`,
   });
 
   const template = emailTemplates.applicationSubmitted(data.agencyName, referenceNumber);

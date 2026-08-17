@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Building2, User, FileText, Download, History } from "lucide-react";
+import { Building2, User, FileText, Download, History, PenLine } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/session";
@@ -15,7 +15,13 @@ import { Alert } from "@/components/ui/misc";
 import { DecisionPanel } from "@/app/admin/applications/[id]/decision-panel";
 import { PaymentPanel } from "@/app/admin/applications/[id]/payment-panel";
 import { getSetting } from "@/lib/settings";
-import { formatDate, formatBytes, humanizeEnum, maskIdentifier } from "@/lib/utils";
+import {
+  formatDate,
+  formatDateTime,
+  formatBytes,
+  humanizeEnum,
+  maskIdentifier,
+} from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Application review" };
 export const dynamic = "force-dynamic";
@@ -38,6 +44,9 @@ export default async function ApplicationDetailPage({
       },
       agency: { select: { id: true, membershipId: true, slug: true } },
       paymentVerifiedBy: { select: { name: true } },
+      rulesVersion: {
+        select: { version: true, policy: { select: { title: true } } },
+      },
     },
   });
 
@@ -181,6 +190,60 @@ export default async function ApplicationDetailPage({
                 : null,
             }}
           />
+
+          {/* Signed rules acceptance */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <PenLine className="size-4 text-muted-foreground" aria-hidden="true" />
+                Rules and regulations
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {application.signatureData ? (
+                <>
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    <Detail label="Signed by" value={application.signatoryName} />
+                    <Detail label="Position" value={application.signatoryRole} />
+                    <Detail
+                      label="Signed at"
+                      value={
+                        application.signedAt
+                          ? formatDateTime(application.signedAt)
+                          : null
+                      }
+                    />
+                    <Detail
+                      label="Version accepted"
+                      value={
+                        application.rulesVersion
+                          ? `${application.rulesVersion.policy.title} v${application.rulesVersion.version}`
+                          : "Not recorded"
+                      }
+                    />
+                    <Detail label="IP address" value={application.signatureIp} mono />
+                  </dl>
+
+                  <div className="mt-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      Signature
+                    </p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={application.signatureData}
+                      alt={`Signature of ${application.signatoryName ?? "the applicant"}`}
+                      className="mt-1.5 h-32 w-full max-w-md rounded-lg border border-border bg-white object-contain"
+                    />
+                  </div>
+                </>
+              ) : (
+                <Alert variant="warning">
+                  This application was submitted before signing was required, so no signed
+                  acceptance of the rules is on file.
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Documents */}
           <Card>

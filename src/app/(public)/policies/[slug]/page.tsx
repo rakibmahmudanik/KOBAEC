@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
 import { formatDate, humanizeEnum } from "@/lib/utils";
+import { policyPdfUrl } from "@/lib/policy-pdf";
 
 export const revalidate = 600;
 
@@ -148,7 +149,7 @@ export default async function PublicPolicyPage({
 
       {selected.pdfFileKey && (
         <Button asChild variant="outline" size="sm" className="mt-5">
-          <a href={`/api/files/${selected.pdfFileKey}`} target="_blank" rel="noreferrer">
+          <a href={policyPdfUrl(selected.pdfFileKey)} target="_blank" rel="noreferrer">
             <Download className="size-3.5" />
             Download PDF
           </a>

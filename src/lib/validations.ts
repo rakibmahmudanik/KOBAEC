@@ -138,6 +138,20 @@ export const membershipApplicationSchema = applicationAgencySchema
         message: "You must confirm the declaration before submitting",
       }),
     }),
+    rulesAccepted: z.literal("on", {
+      errorMap: () => ({
+        message:
+          "You must accept the KOBAEC Rules and Regulations before submitting",
+      }),
+    }),
+    signatoryName: z
+      .string()
+      .trim()
+      .min(3, "Type the full name of the person signing"),
+    signatoryRole: z
+      .string()
+      .trim()
+      .min(2, "State their position, e.g. Proprietor or Managing Director"),
   });
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {

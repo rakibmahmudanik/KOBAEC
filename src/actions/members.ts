@@ -401,6 +401,33 @@ export async function decideApplication(
       },
     });
 
+    // The rules were signed at application time. Turn that into a standing
+    // acceptance against the agency, carrying the signature across, so the
+    // compliance engine sees it and the signed mark stays attached to the
+    // exact version that was signed.
+    if (application.rulesVersionId && application.signatureData) {
+      const version = await tx.policyVersion.findUnique({
+        where: { id: application.rulesVersionId },
+        select: { id: true, version: true },
+      });
+
+      if (version) {
+        await tx.policyAcceptance.create({
+          data: {
+            policyVersionId: version.id,
+            agencyId: agency.id,
+            userId: owner.id,
+            versionLabel: version.version,
+            acceptedAt: application.signedAt ?? new Date(),
+            ipAddress: application.signatureIp,
+            userAgent: application.signatureUserAgent,
+            signatureData: application.signatureData,
+            signatoryName: application.signatoryName,
+          },
+        });
+      }
+    }
+
     const token = randomBytes(32).toString("hex");
     await tx.verificationToken.create({
       data: {

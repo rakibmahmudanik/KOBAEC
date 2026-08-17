@@ -1,7 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { Building2, User, FolderUp, ShieldCheck, Receipt } from "lucide-react";
+import {
+  Building2,
+  User,
+  FolderUp,
+  ShieldCheck,
+  Receipt,
+  ScrollText,
+  FileText,
+} from "lucide-react";
 
 import {
   submitMembershipApplication,
@@ -13,6 +21,8 @@ import { Field } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/misc";
 import { Alert } from "@/components/ui/misc";
 import { FileUploader } from "@/components/shared/file-uploader";
+import { Button } from "@/components/ui/button";
+import { SignaturePad } from "@/components/shared/signature-pad";
 import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
 const initialState: ActionState = { ok: false };
@@ -21,10 +31,14 @@ export function ApplicationForm({
   fee,
   currency,
   paymentInstructions,
+  rulesPdfUrl,
+  rulesVersion,
 }: {
   fee: number;
   currency: string;
   paymentInstructions: string;
+  rulesPdfUrl: string;
+  rulesVersion: string | null;
 }) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
   const err = state.errors ?? {};
@@ -294,6 +308,87 @@ export function ApplicationForm({
             label="Payment receipt"
             description="Required · bank slip, bKash/Nagad confirmation screenshot or stamped receipt. The transaction ID must be readable."
             required
+          />
+        </div>
+      </FormSection>
+
+      {/* ── Rules and regulations ───────────────────────────────────────── */}
+      <FormSection
+        icon={ScrollText}
+        title="KOBAEC Rules and Regulations"
+        description="Every member agency accepts these in full on joining. Read the document, then sign below."
+      >
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
+          <p className="text-sm font-medium">
+            মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The governing rules of the Korea Bangladesh Education Council — 30 sections
+            covering member independence, student management, ethical standards,
+            advertising, the code of conduct, complaints and disciplinary procedure.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <a href={rulesPdfUrl} target="_blank" rel="noreferrer">
+                <FileText className="size-3.5" />
+                Read the full document (PDF)
+              </a>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <a href="/policies/rules-and-regulations" target="_blank" rel="noreferrer">
+                Open the policy page
+              </a>
+            </Button>
+          </div>
+          {rulesVersion && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              You are signing version {rulesVersion}. This is recorded against your
+              application, so a later revision cannot change what you agreed to.
+            </p>
+          )}
+        </div>
+
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <Checkbox id="rulesAccepted" name="rulesAccepted" required className="mt-0.5" />
+          <span className="text-sm">
+            I have read the KOBAEC Rules and Regulations in full, I accept them on behalf
+            of the agency named above, and I understand that breaching them may lead to
+            suspension or termination of membership.
+          </span>
+        </label>
+        {err.rulesAccepted && (
+          <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+            {err.rulesAccepted[0]}
+          </p>
+        )}
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Full name of the person signing"
+            htmlFor="signatoryName"
+            required
+            error={err.signatoryName}
+          >
+            <Input id="signatoryName" name="signatoryName" required autoComplete="name" />
+          </Field>
+          <Field
+            label="Position held"
+            htmlFor="signatoryRole"
+            required
+            error={err.signatoryRole}
+            hint="e.g. Proprietor, Managing Director, Chairman."
+          >
+            <Input id="signatoryRole" name="signatoryRole" required />
+          </Field>
+        </div>
+
+        <div className="mt-4">
+          <SignaturePad
+            name="signature"
+            label="Signature"
+            required
+            error={err.signature}
+            hint="Draw your signature with a finger on a phone or tablet, or with the mouse or trackpad on a computer."
           />
         </div>
       </FormSection>

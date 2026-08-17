@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
 import { AcceptPolicyCard } from "@/app/portal/policies/accept-policy-card";
 import { formatDate, humanizeEnum, daysUntil } from "@/lib/utils";
+import { policyPdfUrl } from "@/lib/policy-pdf";
 
 export const metadata: Metadata = { title: "Policy" };
 export const dynamic = "force-dynamic";
@@ -155,7 +156,7 @@ export default async function PortalPolicyPage({
 
       {selected.pdfFileKey && (
         <Button asChild variant="outline" size="sm" className="mt-5">
-          <a href={`/api/files/${selected.pdfFileKey}`} target="_blank" rel="noreferrer">
+          <a href={policyPdfUrl(selected.pdfFileKey)} target="_blank" rel="noreferrer">
             <Download className="size-3.5" />
             Download PDF
           </a>
