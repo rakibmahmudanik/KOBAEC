@@ -58,11 +58,11 @@ export function ApplicationForm({
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Agency trading name" htmlFor="agencyName" required error={err.agencyName}>
-            <Input id="agencyName" name="agencyName" required placeholder="Hangeul Korean Language & Visa" />
+            <Input id="agencyName" name="agencyName" required />
           </Field>
 
           <Field label="Registered legal name" htmlFor="legalName" required error={err.legalName}>
-            <Input id="legalName" name="legalName" required placeholder="As on trade licence" />
+            <Input id="legalName" name="legalName" required />
           </Field>
 
           <Field label="Year established" htmlFor="yearEstablished" error={err.yearEstablished}>
@@ -72,7 +72,6 @@ export function ApplicationForm({
               type="number"
               min={1971}
               max={new Date().getFullYear()}
-              placeholder="2019"
             />
           </Field>
 
@@ -106,29 +105,34 @@ export function ApplicationForm({
             name="officeAddress"
             required
             rows={2}
-            placeholder="House, road, area — the address a student would visit"
           />
         </Field>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="City" htmlFor="city" required error={err.city}>
-            <Input id="city" name="city" required placeholder="Dhaka" />
+            <Input id="city" name="city" required />
           </Field>
 
           <Field label="District" htmlFor="district" error={err.district}>
-            <Input id="district" name="district" placeholder="Dhaka" />
+            <Input id="district" name="district" />
           </Field>
 
           <Field label="Official email" htmlFor="email" required error={err.email}>
-            <Input id="email" name="email" type="email" required placeholder="info@agency.com" />
+            <Input id="email" name="email" type="email" required />
           </Field>
 
-          <Field label="Office phone" htmlFor="phone" required error={err.phone}>
-            <Input id="phone" name="phone" type="tel" required placeholder="01712345678" />
+          <Field
+            label="Office phone"
+            htmlFor="phone"
+            required
+            error={err.phone}
+            hint="Bangladeshi mobile number"
+          >
+            <Input id="phone" name="phone" type="tel" required />
           </Field>
 
           <Field label="Website" htmlFor="website" error={err.website}>
-            <Input id="website" name="website" type="url" placeholder="https://agency.com" />
+            <Input id="website" name="website" type="url" />
           </Field>
 
           <Field label="Facebook page" htmlFor="facebookUrl" error={err.facebookUrl}>
@@ -136,7 +140,6 @@ export function ApplicationForm({
               id="facebookUrl"
               name="facebookUrl"
               type="url"
-              placeholder="https://facebook.com/agency"
             />
           </Field>
         </div>
@@ -169,8 +172,14 @@ export function ApplicationForm({
             <Input id="ownerEmail" name="ownerEmail" type="email" required />
           </Field>
 
-          <Field label="Owner phone" htmlFor="ownerPhone" required error={err.ownerPhone}>
-            <Input id="ownerPhone" name="ownerPhone" type="tel" required placeholder="01712345678" />
+          <Field
+            label="Owner phone"
+            htmlFor="ownerPhone"
+            required
+            error={err.ownerPhone}
+            hint="Bangladeshi mobile number"
+          >
+            <Input id="ownerPhone" name="ownerPhone" type="tel" required />
           </Field>
 
           <Field

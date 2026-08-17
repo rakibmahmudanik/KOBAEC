@@ -124,11 +124,11 @@ export async function submitMembershipApplication(
   });
 
   // Validate required documents before creating anything.
-  const uploads: { type: DocumentType; file: File }[] = [];
+  const uploads: { type: DocumentType; file: File; required: boolean }[] = [];
   for (const slot of DOCUMENT_SLOTS) {
     const file = formData.get(slot.field);
     if (file instanceof File && file.size > 0) {
-      uploads.push({ type: slot.type, file });
+      uploads.push({ type: slot.type, file, required: slot.required });
     } else if (slot.required) {
       return {
         ok: false,
@@ -180,9 +180,14 @@ export async function submitMembershipApplication(
     },
   });
 
-  // Uploads happen after the record exists so a storage failure leaves an
-  // application the secretariat can chase rather than losing the submission.
-  const failed: string[] = [];
+  // Uploads happen after the record exists so the files have something to
+  // attach to. If an optional document fails the application still stands and
+  // the secretariat can chase it, but a mandatory one failing means the
+  // application is not reviewable — approval is gated on the payment receipt,
+  // and the licence and NID are what verification rests on. In that case the
+  // submission is rolled back rather than left looking accepted.
+  const failed: { type: DocumentType; required: boolean; reason: string }[] = [];
+
   for (const upload of uploads) {
     try {
       const buffer = Buffer.from(await upload.file.arrayBuffer());
@@ -207,8 +212,36 @@ export async function submitMembershipApplication(
       });
     } catch (error) {
       console.error("[applications] upload failed", { type: upload.type, error });
-      failed.push(upload.type);
+      failed.push({
+        type: upload.type,
+        required: upload.required,
+        reason: error instanceof Error ? error.message : "unknown error",
+      });
     }
+  }
+
+  const requiredFailures = failed.filter((f) => f.required);
+
+  if (requiredFailures.length > 0) {
+    // Nothing half-submitted: remove the application so the applicant can
+    // retry with the same email, and so the reference number is not spent on a
+    // record nobody can act on.
+    await prisma.agencyDocument.deleteMany({ where: { applicationId: application.id } });
+    await prisma.membershipApplication.delete({ where: { id: application.id } });
+
+    console.error("[applications] rolled back — mandatory documents could not be stored", {
+      referenceNumber,
+      failures: requiredFailures,
+    });
+
+    const labels = requiredFailures
+      .map((f) => DOCUMENT_SLOTS.find((s) => s.type === f.type)?.label ?? f.type)
+      .join(", ");
+
+    return {
+      ok: false,
+      message: `Your application could not be submitted because these required documents could not be stored: ${labels}. Nothing has been saved — please try again, and contact the secretariat if it keeps failing.`,
+    };
   }
 
   await writeAudit({
