@@ -9,7 +9,7 @@ import { membershipApplicationSchema, fieldErrors } from "@/lib/validations";
 import { generateApplicationReference } from "@/lib/identifiers";
 import { uploadFile } from "@/lib/storage";
 import { sendEmail, emailTemplates } from "@/lib/email";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimit, peekRateLimit, consumeRateLimit } from "@/lib/rate-limit";
 import { getRequestMeta } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { validateSignature } from "@/lib/signature";
@@ -47,15 +47,33 @@ export async function submitMembershipApplication(
 ): Promise<ActionState> {
   const { ipAddress, userAgent } = await getRequestMeta();
 
-  const limit = await checkRateLimit(`application:${ipAddress ?? "unknown"}`, {
-    max: 5,
-    windowMs: 60 * 60 * 1000,
-  });
-  if (!limit.allowed) {
+  const who = ipAddress ?? "unknown";
+  const HOUR = 60 * 60 * 1000;
+
+  // Completed applications are what gets limited, and the counter is only
+  // touched once one succeeds. Counting attempts instead punished applicants
+  // for correcting a field: five typos and the form locked them out for an
+  // hour, having saved nothing.
+  const submissions = await peekRateLimit(`application:${who}`, 5);
+  if (!submissions.allowed) {
     return {
       ok: false,
       message:
         "Too many applications submitted from this connection. Try again in an hour, or contact the secretariat.",
+    };
+  }
+
+  // A separate, far looser ceiling still bounds someone hammering the endpoint
+  // with junk, since rejected attempts no longer cost anything above.
+  const attempts = await checkRateLimit(`application-attempt:${who}`, {
+    max: 60,
+    windowMs: HOUR,
+  });
+  if (!attempts.allowed) {
+    return {
+      ok: false,
+      message:
+        "Too many attempts from this connection. Wait a few minutes and try again, or contact the secretariat.",
     };
   }
 
@@ -243,6 +261,8 @@ export async function submitMembershipApplication(
       message: `Your application could not be submitted because these required documents could not be stored: ${labels}. Nothing has been saved — please try again, and contact the secretariat if it keeps failing.`,
     };
   }
+
+  await consumeRateLimit(`application:${who}`, HOUR);
 
   await writeAudit({
     userId: null,
