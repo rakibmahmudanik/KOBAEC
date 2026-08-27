@@ -82,10 +82,16 @@ export async function submitMembershipApplication(
   );
 
   if (!parsed.success) {
+    const errors = fieldErrors(parsed.error);
+    // Field names and messages only — never the submitted values, which are an
+    // applicant's identity and business details.
+    console.warn("[applications] validation rejected", {
+      fields: Object.entries(errors).map(([field, messages]) => `${field}: ${messages[0]}`),
+    });
     return {
       ok: false,
       message: "Some details need correcting before this can be submitted.",
-      errors: fieldErrors(parsed.error),
+      errors,
     };
   }
 

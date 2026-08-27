@@ -26,6 +26,49 @@ import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
 const initialState: ActionState = { ok: false };
 
+/**
+ * Field labels for the error summary.
+ *
+ * The form is long enough that a failing field is usually off-screen, so a
+ * banner saying "some details need correcting" leaves someone scrolling a
+ * five-section form hunting for red text. The summary names each problem and
+ * links to it.
+ */
+const FIELD_LABELS: Record<string, string> = {
+  agencyName: "Agency trading name",
+  legalName: "Registered legal name",
+  yearEstablished: "Year established",
+  tradeLicenseNo: "Trade licence number",
+  tinNumber: "TIN number",
+  companyRegNo: "Company registration number",
+  officeAddress: "Office address",
+  city: "City",
+  district: "District",
+  email: "Official email",
+  phone: "Office phone",
+  website: "Website",
+  facebookUrl: "Facebook page",
+  requestedType: "Membership type",
+  ownerName: "Owner full name",
+  ownerEmail: "Owner email",
+  ownerPhone: "Owner phone",
+  ownerNid: "NID number",
+  ownerPassport: "Passport number",
+  paymentAmount: "Amount paid",
+  paymentMethod: "How you paid",
+  paymentTransactionRef: "Transaction ID or reference",
+  paymentDate: "Date paid",
+  doc_trade_license: "Trade licence document",
+  doc_owner_nid: "Owner NID document",
+  doc_payment_receipt: "Payment receipt",
+  rulesAccepted: "KOBAEC Rules and Regulations",
+  signatoryName: "Full name of the person signing",
+  signatoryRole: "Position held",
+  signature: "Signature",
+  declaration: "Declaration",
+};
+
+
 export function ApplicationForm({
   fee,
   currency,
@@ -47,6 +90,32 @@ export function ApplicationForm({
       {state.message && !state.ok && (
         <Alert variant="destructive" title="Application not submitted">
           {state.message}
+
+          {Object.keys(err).length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {Object.entries(err).map(([field, messages]) => (
+                <li key={field}>
+                  <a
+                    href={`#${field}`}
+                    className="font-medium underline underline-offset-2"
+                    onClick={(event) => {
+                      // Jump to the field and put the cursor in it, rather than
+                      // only moving the page — the applicant should land ready
+                      // to type.
+                      event.preventDefault();
+                      const el = document.getElementById(field);
+                      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      (el as HTMLInputElement | null)?.focus?.();
+                    }}
+                  >
+                    {FIELD_LABELS[field] ?? field}
+                  </a>
+                  {": "}
+                  {messages?.[0]}
+                </li>
+              ))}
+            </ul>
+          )}
         </Alert>
       )}
 
