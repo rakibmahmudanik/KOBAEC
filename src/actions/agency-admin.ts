@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/session";
 import { writeAudit, diffFields } from "@/lib/audit";
 import { recomputeStanding } from "@/lib/good-standing";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 
 export type AgencyAdminState = {
   ok: boolean;
@@ -40,12 +40,10 @@ const agencyAdminSchema = z.object({
 
   name: z.string().trim().min(2, "Enter the trading name"),
   legalName: z.string().trim().min(2, "Enter the registered legal name"),
-  yearEstablished: z.coerce
-    .number()
-    .int()
-    .min(1971)
-    .max(new Date().getFullYear())
-    .optional(),
+  yearEstablished: z.preprocess(
+    blankToUndefined,
+    z.coerce.number().int().min(1971).max(new Date().getFullYear()).optional(),
+  ),
   tradeLicenseNo: z.string().trim().optional(),
   tinNumber: z.string().trim().optional(),
   companyRegNo: z.string().trim().optional(),

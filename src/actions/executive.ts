@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/session";
 import { sendEmail, emailTemplates } from "@/lib/email";
 import { writeAudit } from "@/lib/audit";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 import { formatDate } from "@/lib/utils";
 
 export type ExecutiveActionState = {
@@ -34,7 +34,7 @@ const positionSchema = z.object({
   ]),
   title: z.string().trim().optional(),
   termStart: z.coerce.date(),
-  termEnd: z.coerce.date().optional(),
+  termEnd: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   displayOrder: z.coerce.number().int().min(0).default(0),
   bio: z.string().trim().optional(),
   publicEmail: z

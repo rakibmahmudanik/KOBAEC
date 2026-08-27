@@ -11,7 +11,7 @@ import { generateComplaintReference } from "@/lib/identifiers";
 import { uploadFile } from "@/lib/storage";
 import { writeAudit } from "@/lib/audit";
 import { notify, resolveAudience, agencyOwnerIds } from "@/lib/notifications";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 import {
   complaintRole,
   canManageWorkflow,
@@ -46,7 +46,7 @@ const complaintSchema = z.object({
     .string()
     .trim()
     .min(50, "Describe what happened in enough detail to be investigated"),
-  incidentDate: z.coerce.date().optional(),
+  incidentDate: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   requestedResolution: z.string().trim().optional(),
   declaration: z.literal("on", {
     errorMap: () => ({ message: "Confirm the declaration before submitting" }),

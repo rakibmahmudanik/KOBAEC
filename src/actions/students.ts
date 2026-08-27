@@ -8,7 +8,7 @@ import { requireAuth, requirePermission } from "@/lib/session";
 import { getSetting } from "@/lib/settings";
 import { writeAudit } from "@/lib/audit";
 import { notify, resolveAudience } from "@/lib/notifications";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 
 export type StudentActionState = {
   ok: boolean;
@@ -47,7 +47,7 @@ const registrationSchema = z.object({
     .max(20, "That does not look like a passport number")
     .regex(/^[A-Z0-9]+$/, "Passport numbers are letters and digits only"),
   fullName: z.string().trim().min(3, "Enter the student's full name as on the passport"),
-  dateOfBirth: z.coerce.date().optional(),
+  dateOfBirth: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   phone: z.string().trim().optional(),
   email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
   universityName: z.string().trim().optional(),

@@ -13,7 +13,7 @@ import { writeAudit } from "@/lib/audit";
 import { recomputeStanding } from "@/lib/good-standing";
 import { notify, resolveAudience, agencyOwnerIds } from "@/lib/notifications";
 import { sendEmail, emailTemplates } from "@/lib/email";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 import { formatDate } from "@/lib/utils";
 
 export type DisciplinaryActionState = {
@@ -57,8 +57,8 @@ const actionSchema = z.object({
     .trim()
     .min(50, "Set out the findings in enough detail to stand on appeal"),
   decision: z.string().trim().min(20, "State the decision and its effect"),
-  effectiveFrom: z.coerce.date().optional(),
-  effectiveUntil: z.coerce.date().optional(),
+  effectiveFrom: z.preprocess(blankToUndefined, z.coerce.date().optional()),
+  effectiveUntil: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   confirm: z.literal("on", {
     errorMap: () => ({ message: "Confirm you are authorised to issue this sanction" }),
   }),
@@ -423,7 +423,7 @@ const appealDecisionSchema = z.object({
   appealId: z.string().min(1),
   status: z.enum(["UNDER_REVIEW", "HEARING_SCHEDULED", "APPROVED", "REJECTED", "CLOSED"]),
   decision: z.string().trim().optional(),
-  hearingScheduledAt: z.coerce.date().optional(),
+  hearingScheduledAt: z.preprocess(blankToUndefined, z.coerce.date().optional()),
 });
 
 /**

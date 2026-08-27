@@ -10,7 +10,7 @@ import { requireAuth, requirePermission } from "@/lib/session";
 import { slugify } from "@/lib/utils";
 import { uploadFile } from "@/lib/storage";
 import { writeAudit } from "@/lib/audit";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 
 export type UniversityActionState = {
   ok: boolean;
@@ -164,8 +164,8 @@ const programSchema = z.object({
   universityId: z.string().min(1),
   name: z.string().trim().min(2, "Enter the programme name"),
   level: z.enum(["KLP", "EAP", "BACHELOR", "MASTERS", "PHD"]),
-  durationMonths: z.coerce.number().int().positive().optional(),
-  tuitionPerYear: z.coerce.number().nonnegative().optional(),
+  durationMonths: z.preprocess(blankToUndefined, z.coerce.number().int().positive().optional()),
+  tuitionPerYear: z.preprocess(blankToUndefined, z.coerce.number().nonnegative().optional()),
   currency: z.string().trim().default("KRW"),
   language: z.string().trim().optional(),
   requirements: z.string().trim().optional(),

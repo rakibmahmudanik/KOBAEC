@@ -10,7 +10,7 @@ import { uploadFile } from "@/lib/storage";
 import { notify, resolveAudience, absoluteUrl } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
 import { writeAudit } from "@/lib/audit";
-import { fieldErrors } from "@/lib/validations";
+import { fieldErrors, blankToUndefined } from "@/lib/validations";
 import { formatDateTime } from "@/lib/utils";
 
 export type MeetingActionState = {
@@ -23,7 +23,7 @@ const meetingSchema = z.object({
   title: z.string().trim().min(3, "Enter a meeting title"),
   type: z.enum(["GENERAL", "EXECUTIVE", "EMERGENCY", "COMMITTEE"]),
   scheduledAt: z.coerce.date({ errorMap: () => ({ message: "Enter a valid date and time" }) }),
-  endsAt: z.coerce.date().optional(),
+  endsAt: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   location: z.string().trim().optional(),
   onlineMeetingUrl: z
     .string()

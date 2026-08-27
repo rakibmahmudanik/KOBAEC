@@ -68,17 +68,31 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
+/**
+ * An untouched HTML form field arrives as "", not as absent.
+ *
+ * z.coerce then turns that into 0 or an Invalid Date, which fails the field's
+ * own constraint — so leaving an *optional* field blank rejected the entire
+ * form. Blank has to become undefined before coercion runs, which is what this
+ * does. Every optional coerced field goes through it.
+ */
+export const blankToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
 // ── Membership application ─────────────────────────────────────────────────
 
 export const applicationAgencySchema = z.object({
   agencyName: z.string().trim().min(2, "Enter the agency's trading name"),
   legalName: z.string().trim().min(2, "Enter the registered legal name"),
-  yearEstablished: z.coerce
-    .number()
-    .int()
-    .min(1971, "Year looks too early")
-    .max(new Date().getFullYear(), "Year cannot be in the future")
-    .optional(),
+  yearEstablished: z.preprocess(
+    blankToUndefined,
+    z.coerce
+      .number()
+      .int()
+      .min(1971, "Year looks too early")
+      .max(new Date().getFullYear(), "Year cannot be in the future")
+      .optional(),
+  ),
   tradeLicenseNo: z.string().trim().min(1, "Trade licence number is required"),
   tinNumber: z.string().trim().optional(),
   companyRegNo: z.string().trim().optional(),
@@ -203,8 +217,8 @@ export const policyVersionSchema = z.object({
   content: z.string().trim().min(50, "Policy content is too short to publish"),
   changeSummary: z.string().trim().optional(),
   requiresAcknowledgement: z.coerce.boolean().default(false),
-  acknowledgementDeadline: z.coerce.date().optional(),
-  effectiveAt: z.coerce.date().optional(),
+  acknowledgementDeadline: z.preprocess(blankToUndefined, z.coerce.date().optional()),
+  effectiveAt: z.preprocess(blankToUndefined, z.coerce.date().optional()),
 });
 
 export const policyAcceptanceSchema = z.object({
