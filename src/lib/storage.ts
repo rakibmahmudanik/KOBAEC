@@ -4,6 +4,7 @@ import path from "path";
 
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { put as blobPut, get as blobGet, del as blobDel } from "@vercel/blob";
 
 /**
  * Storage abstraction.
@@ -13,8 +14,17 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
  * short-lived signed URLs through `/api/files/[...key]`, which re-checks
  * permissions on every request.
  *
- * Drivers: "local" writes under ./storage for development; "s3" targets any
- * S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3).
+ * Drivers:
+ *   "local"  writes under ./storage — development only. A serverless
+ *            filesystem is read-only, so this silently loses every upload in
+ *            production; it is never the right choice there.
+ *   "blob"   Vercel Blob, private store. What production uses.
+ *   "s3"     any S3-compatible bucket (Cloudflare R2, Backblaze B2, AWS S3).
+ *
+ * The blob store is private, so objects are not reachable by URL guessing —
+ * bytes are fetched server-side with the store token and re-served through
+ * /api/files, which checks permissions on every request. That keeps one access
+ * path for all drivers rather than two rules to keep in step.
  */
 
 const LOCAL_ROOT = path.join(process.cwd(), "storage");
@@ -39,8 +49,11 @@ export type UploadResult = {
   mimeType: string;
 };
 
-function driver(): "local" | "s3" {
-  return process.env.STORAGE_DRIVER === "s3" ? "s3" : "local";
+function driver(): "local" | "s3" | "blob" {
+  const configured = process.env.STORAGE_DRIVER;
+  if (configured === "s3") return "s3";
+  if (configured === "blob") return "blob";
+  return "local";
 }
 
 let s3Client: S3Client | null = null;
@@ -112,7 +125,16 @@ export async function uploadFile(
 
   const key = buildKey(folder, file.name);
 
-  if (driver() === "s3") {
+  if (driver() === "blob") {
+    await blobPut(key, file.buffer, {
+      access: "private",
+      contentType: file.type,
+      // The key is already collision-proof from buildKey; letting the SDK add
+      // its own suffix would mean the stored path no longer matches the key
+      // recorded in the database.
+      addRandomSuffix: false,
+    });
+  } else if (driver() === "s3") {
     await getS3().send(
       new PutObjectCommand({
         Bucket: process.env.S3_BUCKET,
@@ -137,6 +159,16 @@ export async function uploadFile(
 
 /** Streams bytes back for the authenticated download route. */
 export async function readFileBytes(key: string): Promise<Buffer> {
+  if (driver() === "blob") {
+    const result = await blobGet(key, { access: "private" });
+    if (!result || !result.stream) throw new Error("File not found in storage");
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of result.stream as unknown as AsyncIterable<Uint8Array>) {
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
+  }
+
   if (driver() === "s3") {
     const res = await getS3().send(
       new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
@@ -156,7 +188,11 @@ export async function readFileBytes(key: string): Promise<Buffer> {
   return readFile(target);
 }
 
-/** Time-limited direct URL. S3 only — the local driver proxies instead. */
+/**
+ * Time-limited direct URL, S3 only. The local and blob drivers proxy through
+ * /api/files instead so the permission check cannot be bypassed by holding on
+ * to a URL.
+ */
 export async function getDownloadUrl(key: string, expiresIn = 300): Promise<string> {
   if (driver() === "s3") {
     return getSignedUrl(
@@ -169,6 +205,11 @@ export async function getDownloadUrl(key: string, expiresIn = 300): Promise<stri
 }
 
 export async function deleteFile(key: string): Promise<void> {
+  if (driver() === "blob") {
+    await blobDel(key);
+    return;
+  }
+
   if (driver() === "s3") {
     await getS3().send(
       new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
