@@ -1,7 +1,7 @@
 # KOBAEC redesign report
 
 ## Short summary (Banglish)
-In progress — Steps 0–5 complete (Step 6 next).
+In progress — Steps 0–6 complete (Step 7 next).
 
 ## Step by step
 
@@ -110,6 +110,27 @@ In progress — Steps 0–5 complete (Step 6 next).
 - Browser e kothay dekhben (URL): `/apply`, `/apply/submitted?ref=APP-2026-0001`, `/apply/status`, `/login`, `/forgot-password`, `/verify-email`, `/account`
 - Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/apply` `165 kB`, `/apply/status` `116 kB`, `/apply/submitted` `117 kB`, `/login` `140 kB`, `/verify-email` `116 kB` First Load JS).
 - Ki verify korini: Live multi-step form submission + `SignaturePad` drawing + auth flow end-to-end in a browser (queued for Step 8 pass).
+- Commit: `de9c6ce`
+
+### Step 6: Member portal (done)
+- Ki korechi:
+  - Extended kit `PortalShell` (`src/components/kit/portal-shell.tsx`) with optional `header` and link count badge support (`240px` desktop sidebar, mobile Menu drawer, `<main id="main">`).
+  - Reorganized `PORTAL_NAV` (`src/lib/navigation.ts`) into the 5 groups (`Agency`, `Membership`, `Standards`, `Community`, `Resources`) and added `toPortalShellGroups()`, preserving permission checks and live unread message / pending policy counts.
+  - Updated `src/app/portal/layout.tsx` to wrap pages in `PortalShell` + `Topbar` and display persistent suspension/termination `Notice` banners on every portal page.
+  - Redesigned `/portal` (`src/app/portal/page.tsx`) in strict `PAGES.md` order: (1) suspension/standing notice, (2) `"Needs your action"` list with direct links, (3) `StandingChecklist` with all 6 compliance checks and fix links, (4) membership term & certificate summary (`Facts` + links), and (5) latest notices.
+  - Updated `/portal/compliance` (`src/app/portal/compliance/page.tsx`) with `StandingChecklist`, appeal deadline countdown, permitted grounds (`procedural unfairness`, `new evidence`, `disproportionate sanction`), `"Appealing does not suspend the sanction"`, and `AppealDialog`.
+  - Updated `/portal/membership/certificate` (`src/app/portal/membership/certificate/page.tsx`) to use kit `Certificate` (A4 landscape print stylesheet, white canvas across themes, QR verify URI, `PrintButton`, generic office titles until owner supplies real signatory names).
+  - Updated `/portal/membership/renew` (`src/app/portal/membership/renew/page.tsx`) to use `isPaymentInstructionsConfigured()` so placeholder accounts are never displayed.
+  - Updated `ComplaintDetail` (`src/components/shared/complaint-detail.tsx`) with a vertical 9-state workflow `Timeline` (`SUBMITTED` -> `CLOSED`), confidentiality notice, and **removed** the Evidence card entirely for `OBSERVER` accounts so hidden evidence is never hinted at.
+  - Updated `/portal/votes/[id]/ballot-form.tsx` with clear 2-step choose -> review & confirm UX emphasizing that ballots cannot be changed once submitted, and `/portal/staff/page.tsx` explaining why owner-only actions are unavailable to staff accounts.
+- Kon file (path: ki bodlechi):
+  - `src/components/kit/portal-shell.tsx`, `src/lib/navigation.ts`, `src/app/portal/layout.tsx`: `PortalShell` + 5-group portal nav + `Topbar` + persistent status notices.
+  - `src/app/portal/page.tsx`, `src/app/portal/compliance/page.tsx`: ordered dashboard & compliance checklist with appeal rules.
+  - `src/app/portal/membership/certificate/page.tsx`, `src/app/portal/membership/renew/page.tsx`: kit `Certificate` + safe payment instruction check.
+  - `src/components/shared/complaint-detail.tsx`, `src/app/portal/votes/[id]/ballot-form.tsx`, `src/app/portal/staff/page.tsx`: 9-stage `Timeline`, `OBSERVER` zero-hint evidence rule, ballot confirmation, staff role explanation.
+- Browser e kothay dekhben (URL): `/portal`, `/portal/compliance`, `/portal/membership/certificate`, `/portal/membership/renew`, `/portal/complaints/[id]`, `/portal/votes/[id]`, `/portal/staff`
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/portal` `116 kB`, `/portal/membership/certificate` `125 kB`, `/portal/compliance` `141 kB` First Load JS).
+- Ki verify korini: Authenticated member/staff runtime interaction and print-preview A4 layout check (scheduled in Step 8 pass).
 - Commit: pending
 
 ## Owner ke ja dite hobe

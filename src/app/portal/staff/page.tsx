@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 
 import { requireAuth } from "@/lib/session";
 import { listAgencyStaff } from "@/actions/staff";
-import { PageHeader } from "@/components/shared/page-header";
-import { Alert } from "@/components/ui/misc";
+import { Notice, PageHeader } from "@/components/kit";
 import { StaffManager } from "@/components/shared/staff-manager";
 
 export const metadata: Metadata = { title: "Staff accounts" };
@@ -12,34 +11,35 @@ export const dynamic = "force-dynamic";
 export default async function StaffPage() {
   const user = await requireAuth();
 
-  // The layout renders its own message for an unlinked account, but pages and
-  // layouts render concurrently — without this the query below would run with
-  // a null agencyId and throw before the layout's guard is ever seen.
+  // Guard against concurrent layout/page render when agencyId is absent.
   if (!user.agencyId) return null;
   const agencyId = user.agencyId;
 
+  const canManage = user.permissions.has("agency.staff.manage");
   const staff = await listAgencyStaff(agencyId);
 
   return (
-    <>
+    <div className="space-y-6">
       <PageHeader
         title="Staff accounts"
-        description="Accounts your agency has created for its employees, and what each may access."
-        breadcrumbs={[{ label: "Portal", href: "/portal" }, { label: "Staff" }]}
+        description="Accounts created by your agency owner and the portal permissions granted to each employee."
       />
 
-      <Alert variant="info" className="mb-6" title="Owner responsibilities">
-        Staff accounts act on behalf of your agency. Your agency remains responsible for
-        their conduct under the Code of Conduct. Staff can never accept policies on the
-        agency&apos;s behalf, change the agency profile, or alter association settings —
-        those actions are restricted to the owner account.
-      </Alert>
+      <Notice tone="info" title="Why some actions are restricted to the agency owner">
+        Staff accounts act on behalf of your agency, and the agency remains accountable for
+        their conduct. To protect legal accountability, only the agency owner account can
+        accept KOBAEC policies, edit legal agency profile fields, cast association ballots,
+        submit membership renewals, or manage staff accounts and permissions.
+      </Notice>
 
-      <StaffManager
-        agencyId={agencyId}
-        staff={staff}
-        canManage={user.permissions.has("agency.staff.manage")}
-      />
-    </>
+      {!canManage && (
+        <Notice tone="warning" title="Staff management unavailable on this account">
+          You are signed in with a staff role. Adding or modifying staff accounts is
+          unavailable because owner-only authority is required to delegate agency permissions.
+        </Notice>
+      )}
+
+      <StaffManager agencyId={agencyId} staff={staff} canManage={canManage} />
+    </div>
   );
 }
