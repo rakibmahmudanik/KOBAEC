@@ -73,7 +73,7 @@ export function ComplaintResponseForm({
           <FileUploader
             name="attachment"
             label="Attach a document (optional)"
-            description="PDF, image or Office file, max 10 MB."
+            description="PDF, image or Office file, max 4 MB."
           />
 
           {canPostInternal && (

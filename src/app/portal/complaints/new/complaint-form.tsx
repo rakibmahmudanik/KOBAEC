@@ -162,7 +162,7 @@ export function ComplaintForm({
           <FileUploader
             name="evidence"
             label="Attach supporting evidence"
-            description="Messages, receipts, contracts, screenshots. PDF, image or Office file, max 10 MB each."
+            description="Messages, receipts, contracts, screenshots. PDF, image or Office file, max 4 MB total per submission."
             multiple
           />
           <p className="text-xs text-muted-foreground">

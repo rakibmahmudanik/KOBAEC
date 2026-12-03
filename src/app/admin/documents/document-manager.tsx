@@ -98,7 +98,7 @@ export function DocumentUploader({
             htmlFor="document"
             required
             error={state.errors?.document}
-            hint="PDF, Word, Excel or image, up to 10 MB."
+            hint="PDF, Word, Excel or image, up to 4 MB."
           >
             <Input
               id="document"

@@ -73,17 +73,20 @@ export function ApplicationForm({
   fee,
   currency,
   paymentInstructions,
+  secretariatEmail,
   rulesPdfUrl,
   rulesVersion,
 }: {
   fee: number;
   currency: string;
-  paymentInstructions: string;
+  paymentInstructions: string | null;
+  secretariatEmail: string;
   rulesPdfUrl: string;
   rulesVersion: string | null;
 }) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
   const err = state.errors ?? {};
+  const paymentConfigured = Boolean(paymentInstructions?.trim());
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
@@ -270,7 +273,7 @@ export function ApplicationForm({
       <FormSection
         icon={FolderUp}
         title="Supporting documents"
-        description="PDF, JPG or PNG, up to 10 MB each. Documents are stored privately and visible only to the KOBAEC review team."
+        description="PDF, JPG or PNG. All attached files in one submission must stay within 4 MB total. Documents are stored privately and visible only to the KOBAEC review team."
       >
         <div className="space-y-5">
           <FileUploader
@@ -302,21 +305,36 @@ export function ApplicationForm({
         title="Membership fee payment"
         description="Pay the fee first, then record it here. Your application cannot be approved until the secretariat has checked the receipt against our records."
       >
-        <div className="rounded-lg border border-border bg-muted/40 p-4">
-          <p className="text-sm">
-            Amount due:{" "}
-            <strong className="text-base">
-              {new Intl.NumberFormat("en-BD", {
-                style: "currency",
-                currency,
-                maximumFractionDigits: 0,
-              }).format(fee)}
-            </strong>
-          </p>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-            {paymentInstructions}
-          </p>
-        </div>
+        {paymentConfigured ? (
+          <div className="rounded-lg border border-border bg-muted/40 p-4">
+            <p className="text-sm">
+              Amount due:{" "}
+              <strong className="text-base">
+                {new Intl.NumberFormat("en-BD", {
+                  style: "currency",
+                  currency,
+                  maximumFractionDigits: 0,
+                }).format(fee)}
+              </strong>
+            </p>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {paymentInstructions}
+            </p>
+          </div>
+        ) : (
+          <Alert
+            variant="warning"
+            title="Online payment details are not published yet"
+          >
+            Official bank and mobile-money accounts have not been configured by the
+            secretariat. Application submission is paused until payment details are
+            published — contact{" "}
+            <a href={`mailto:${secretariatEmail}`} className="font-medium underline">
+              {secretariatEmail}
+            </a>{" "}
+            for assistance.
+          </Alert>
+        )}
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field
@@ -509,8 +527,14 @@ export function ApplicationForm({
         <p className="text-xs text-muted-foreground">
           You will receive a reference number by email immediately after submitting.
         </p>
-        <SubmitButton size="lg" pendingLabel="Submitting application…">
-          Submit application
+        <SubmitButton
+          size="lg"
+          disabled={!paymentConfigured}
+          pendingLabel="Submitting application…"
+        >
+          {paymentConfigured
+            ? "Submit application"
+            : "Submission paused until payment details are set"}
         </SubmitButton>
       </div>
     </form>

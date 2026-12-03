@@ -193,7 +193,7 @@ export function TransactionPanel({ currency }: { currency: string }) {
             label="Receipt"
             htmlFor="receipt"
             error={err.receipt}
-            hint="PDF or image, up to 10 MB. Strongly recommended for expenses — it is the evidence behind the entry."
+            hint="PDF or image, up to 4 MB. Strongly recommended for expenses — it is the evidence behind the entry."
           >
             <Input
               id="receipt"

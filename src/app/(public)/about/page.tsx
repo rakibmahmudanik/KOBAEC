@@ -85,11 +85,16 @@ export default async function AboutPage() {
           </Card>
         </div>
 
-        <div className="mt-10 grid gap-4 sm:grid-cols-3">
-          <Figure value={memberCount} label="Active member agencies" />
-          <Figure value={policyCount} label="Published policies in force" />
-          <Figure value="100%" label="Members bound by the Code of Conduct" />
-        </div>
+        {(memberCount >= 10 || policyCount > 0) && (
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            {memberCount >= 10 && (
+              <Figure value={memberCount} label="Active member agencies" />
+            )}
+            {policyCount > 0 && (
+              <Figure value={policyCount} label="Published policies in force" />
+            )}
+          </div>
+        )}
       </section>
 
       {/* ── What KOBAEC does ────────────────────────────────────────────── */}

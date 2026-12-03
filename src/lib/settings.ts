@@ -28,9 +28,8 @@ export const SETTING_DEFAULTS = {
   "membership.gracePeriodDays": 30,
 
   /// Shown on the application form so applicants know where to send the fee.
-  /// Edit under Settings — the placeholders below are not real accounts.
-  "membership.paymentInstructions":
-    "Bank transfer: KOBAEC, Account 0000 0000 0000, Example Bank, Gulshan Branch, Dhaka.\nbKash / Nagad (merchant): 01XXXXXXXXX.\nUse your agency name as the payment reference, then upload the receipt below.",
+  /// Must be configured by an administrator under Settings before applications open.
+  "membership.paymentInstructions": "",
 
   "standing.requireFeePaid": true,
   "standing.requireDocumentsValid": true,
@@ -110,6 +109,23 @@ export async function setSetting(
 /** Call after bulk settings writes. */
 export function clearSettingsCache(): void {
   cache.clear();
+}
+
+const PLACEHOLDER_PAYMENT_PATTERNS = [
+  "0000 0000 0000",
+  "Example Bank",
+  "01XXXXXXXXX",
+];
+
+/** Returns true only when real payment instructions have been configured in settings. */
+export function isPaymentInstructionsConfigured(
+  instructions: string | null | undefined,
+): boolean {
+  const trimmed = instructions?.trim();
+  if (!trimmed) return false;
+  return !PLACEHOLDER_PAYMENT_PATTERNS.some((pattern) =>
+    trimmed.includes(pattern),
+  );
 }
 
 /** Organisation identity used across the public site, emails and certificates. */

@@ -42,6 +42,7 @@ const GROUPS = [
       { key: "membership.feeAmount", label: "Annual fee", type: "number" as const },
       { key: "membership.currency", label: "Currency", type: "text" as const },
       { key: "membership.gracePeriodDays", label: "Grace period after expiry (days)", type: "number" as const },
+      { key: "membership.paymentInstructions", label: "Membership fee payment instructions", type: "textarea" as const },
     ],
   },
   {

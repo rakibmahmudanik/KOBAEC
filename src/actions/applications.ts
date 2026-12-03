@@ -13,7 +13,7 @@ import { checkRateLimit, peekRateLimit, consumeRateLimit } from "@/lib/rate-limi
 import { getRequestMeta } from "@/lib/session";
 import { writeAudit } from "@/lib/audit";
 import { validateSignature } from "@/lib/signature";
-import { getSetting } from "@/lib/settings";
+import { getSetting, isPaymentInstructionsConfigured } from "@/lib/settings";
 
 export type ActionState = {
   ok: boolean;
@@ -74,6 +74,21 @@ export async function submitMembershipApplication(
       ok: false,
       message:
         "Too many attempts from this connection. Wait a few minutes and try again, or contact the secretariat.",
+    };
+  }
+
+  // Block submission until an administrator configures real payment instructions.
+  const paymentSetting = await prisma.systemSetting.findUnique({
+    where: { key: "membership.paymentInstructions" },
+    select: { value: true },
+  });
+  const configuredInstructions =
+    typeof paymentSetting?.value === "string" ? paymentSetting.value : "";
+  if (!isPaymentInstructionsConfigured(configuredInstructions)) {
+    return {
+      ok: false,
+      message:
+        "Membership applications are temporarily paused because official fee payment details have not been published yet. Please contact the KOBAEC secretariat.",
     };
   }
 

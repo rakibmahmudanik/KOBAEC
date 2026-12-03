@@ -7,7 +7,8 @@ import { cn, formatBytes } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 const ACCEPTED = ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx";
-const MAX_SIZE = 10 * 1024 * 1024;
+// Matches next.config.ts experimental.serverActions.bodySizeLimit ("4mb").
+const MAX_SIZE = 4 * 1024 * 1024;
 
 /**
  * Drag-and-drop file input. Validation here is a courtesy to the user — the

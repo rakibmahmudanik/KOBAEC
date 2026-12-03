@@ -115,7 +115,7 @@ export function UniversityDocuments({
               <FileUploader
                 name="document"
                 label="Choose a document"
-                description="PDF, image or Office file, max 10 MB."
+                description="PDF, image or Office file, max 4 MB."
                 required
               />
 

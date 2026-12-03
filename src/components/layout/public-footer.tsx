@@ -3,8 +3,9 @@ import { Mail, Phone, MapPin } from "lucide-react";
 
 import { KobaecWordmark } from "@/components/layout/brand";
 import { getOrgProfile } from "@/lib/settings";
+import { prisma } from "@/lib/prisma";
 
-const FOOTER_LINKS = [
+const STATIC_COLUMNS = [
   {
     title: "Organisation",
     links: [
@@ -23,20 +24,39 @@ const FOOTER_LINKS = [
       { label: "Member login", href: "/login" },
     ],
   },
-  {
-    title: "Standards",
-    links: [
-      { label: "Policies & regulations", href: "/policies" },
-      { label: "Code of conduct", href: "/policies/code-of-conduct" },
-      { label: "News & notices", href: "/news" },
-      { label: "Report a concern", href: "/contact?subject=complaint" },
-    ],
-  },
 ];
 
 export async function PublicFooter() {
-  const org = await getOrgProfile();
+  const [org, publishedPolicies] = await Promise.all([
+    getOrgProfile(),
+    prisma.policy.findMany({
+      where: {
+        deletedAt: null,
+        isPublic: true,
+        versions: { some: { status: "PUBLISHED" } },
+      },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
+      take: 3,
+      select: { slug: true, title: true },
+    }),
+  ]);
   const year = new Date().getFullYear();
+
+  const footerColumns = [
+    ...STATIC_COLUMNS,
+    {
+      title: "Standards",
+      links: [
+        { label: "Policies & regulations", href: "/policies" },
+        ...publishedPolicies.map((p) => ({
+          label: p.title,
+          href: `/policies/${p.slug}`,
+        })),
+        { label: "News & notices", href: "/news" },
+        { label: "Report a concern", href: "/contact?subject=complaint" },
+      ],
+    },
+  ];
 
   return (
     <footer className="border-t border-border bg-muted/40">
@@ -71,7 +91,7 @@ export async function PublicFooter() {
             </ul>
           </div>
 
-          {FOOTER_LINKS.map((group) => (
+          {footerColumns.map((group) => (
             <div key={group.title}>
               <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-foreground">
                 {group.title}

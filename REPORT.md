@@ -17,13 +17,40 @@ In progress — Step 0 complete.
   - Baseline: `npm run lint` (0 errors/warnings), `npm run typecheck` (exit 0), `npx next build` (exit 0; shared First Load JS `102 kB`, middleware `86.7 kB`; `/` `106 kB`, `/verify` `123 kB`, `/apply` `144 kB`). No automated test suite (`test` script) exists in `package.json`.
   - Post-Step 0 checks: pending below.
 - Ki verify korini: `prisma generate` hit Windows `EPERM` rename lock on `query_engine-windows.dll.node` inside the sandbox; runtime browser rendering not yet checked.
+- Commit: `8c2785c`
+
+### Step 1: Urgent fixes (partial — waiting on owner inputs)
+- Ki korechi:
+  - Upgraded `next` (`15.5.23` -> `15.5.29`), `eslint-config-next` (`15.5.29`), `react` / `react-dom` (`19.3.1`), and installed `sharp@0.35.6` (`>= 0.35.5`). Checked `nextjs.org/blog`: `15.5.29` is the latest 15.5.x security maintenance release (addresses cache disclosure `GHSA-mfr8-8qww-v76h` and prior RCE/cache advisories).
+  - Removed placeholder bank/bKash instructions from `SETTING_DEFAULTS["membership.paymentInstructions"]`, exposed `membership.paymentInstructions` in Admin Settings (`/admin/settings` → Membership), added `isPaymentInstructionsConfigured()` so even previously seeded placeholder strings are treated as unset, hid payment instructions and blocked submission on `/apply` and `submitMembershipApplication()` when unset.
+  - Updated `FileUploader` default `maxSize` (`4 MB`) and all upload form copy to match the real `serverActions.bodySizeLimit: "4mb"` in `next.config.ts` instead of claiming 10 MB.
+  - Updated `PublicFooter` to load policy links dynamically from published public policies instead of hardcoding `/policies/code-of-conduct`.
+  - Removed the unsupported `"100% Members bound by the Code of Conduct"` claim on `/about` and hid the active member figure below 10 members.
+  - Searched the entire repo (`src/`, `prisma/`, `docs/`, `kobaec-backup-before-demo-wipe.json`) for `+82` phone numbers: none exist in code/defaults (`org.phone` defaults to placeholder `+880 000 000000`); if a `+82` phone number was entered in the live database `system_settings` row, logged below for owner confirmation.
+- Kon file (path: ki bodlechi):
+  - `package.json`, `package-lock.json`: upgraded `next` (`^15.5.29`), `eslint-config-next` (`^15.5.29`), `react` (`^19.3.1`), `react-dom` (`^19.3.1`), `sharp` (`^0.35.6`).
+  - `src/lib/settings.ts`: cleared placeholder `membership.paymentInstructions` default and added `isPaymentInstructionsConfigured()`.
+  - `src/app/admin/settings/page.tsx`: exposed `membership.paymentInstructions` textarea under Membership settings.
+  - `src/actions/applications.ts`: enforced server-side block in `submitMembershipApplication()` when payment instructions are unset or still placeholders.
+  - `src/app/(public)/apply/page.tsx`, `src/app/(public)/apply/application-form.tsx`: `force-dynamic` fresh setting read, hide payment box & show secretariat notice & pause submission when unset, updated upload limit copy to 4 MB total.
+  - `src/components/shared/file-uploader.tsx`, `src/app/admin/documents/document-manager.tsx`, `src/app/admin/finance/transaction-panel.tsx`, `src/app/admin/universities/[slug]/university-documents.tsx`, `src/app/portal/complaints/new/complaint-form.tsx`, `src/app/portal/discussions/new/new-discussion-form.tsx`, `src/components/shared/complaint-response-form.tsx`: aligned max size and copy with 4 MB Server Action limit.
+  - `src/components/layout/public-footer.tsx`: dynamically load published public policies into the Standards column.
+  - `src/app/(public)/about/page.tsx`: removed `"100%"` claim and hid active member counter when below 10.
+- Browser e kothay dekhben (URL): `/apply`, `/about`, `/` (footer), `/admin/settings`
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0 with Next.js 15.5.29).
+- Ki verify korini: Live DB `system_settings` values (local node DB check hit sandbox/memory error) and live browser form submission; secret rotation if old Next.js ran in production.
 - Commit: pending
 
 ## Owner ke ja dite hobe
 | Item | Keno |
 |---|---|
+| Real Bank account details + bKash / Nagad merchant numbers (enter in `/admin/settings` → Membership) | `/apply` payment box and submission are paused until real accounts are saved in `membership.paymentInstructions` |
+| Confirm official contact phone number (`org.phone` — any `+82` Korea number or `+880` Dhaka number in live DB settings) | `SETTING_DEFAULTS["org.phone"]` is currently placeholder `+880 000 000000`; please confirm what is in production `system_settings` |
+| Rotate production secrets (`AUTH_SECRET`, `CRON_SECRET`, storage/email API keys) | Required if Next.js `15.5.23` (or earlier unpatched 15.x) was deployed in production |
+| Certificate signatories (names and titles) | Needed for official membership certificate (`President` / `General Secretary` names) |
 
 ## Approval lagbe
+- **Presigned direct uploads (for > 4 MB / multi-file uploads):** Changing from Server Action `FormData` file uploads (`4mb` body limit in `next.config.ts`) to short-lived presigned S3/R2 or Vercel Blob client uploads with server-side verification changes Server Action contracts, so needs your approval before implementation.
 
 ## Kivabe undo korben
 - Switch back to `main`: `git checkout main` (or delete the branch with `git branch -D redesign` once checked out to `main`).

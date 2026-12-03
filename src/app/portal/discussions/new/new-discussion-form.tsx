@@ -61,7 +61,7 @@ export function NewDiscussionForm({
           <FileUploader
             name="attachment"
             label="Attach a document (optional)"
-            description="Embassy notices, forms or screenshots. PDF, image or Office file, max 10 MB."
+            description="Embassy notices, forms or screenshots. PDF, image or Office file, max 4 MB."
           />
 
           <Alert variant="info">

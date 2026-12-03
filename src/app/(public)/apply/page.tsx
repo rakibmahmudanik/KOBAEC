@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/shared/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { getSettings } from "@/lib/settings";
+import { getSettings, getOrgProfile, isPaymentInstructionsConfigured } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { policyPdfUrl } from "@/lib/policy-pdf";
 import { formatCurrency } from "@/lib/utils";
@@ -18,22 +18,33 @@ export const metadata: Metadata = {
     "Apply for KOBAEC membership. Registered Bangladeshi education consultancy agencies working on Korean admissions and visa processing may submit an application for review.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function ApplyPage() {
-  const settings = await getSettings([
-    "membership.feeAmount",
-    "membership.currency",
-    "membership.durationMonths",
-    "membership.paymentInstructions",
+  const [settings, org, paymentRow, rules] = await Promise.all([
+    getSettings([
+      "membership.feeAmount",
+      "membership.currency",
+      "membership.durationMonths",
+    ]),
+    getOrgProfile(),
+    prisma.systemSetting.findUnique({
+      where: { key: "membership.paymentInstructions" },
+      select: { value: true },
+    }),
+    prisma.policyVersion.findFirst({
+      where: {
+        status: "PUBLISHED",
+        policy: { slug: "rules-and-regulations", deletedAt: null },
+      },
+      orderBy: { versionNumber: "desc" },
+      select: { version: true, pdfFileKey: true },
+    }),
   ]);
 
-  const rules = await prisma.policyVersion.findFirst({
-    where: {
-      status: "PUBLISHED",
-      policy: { slug: "rules-and-regulations", deletedAt: null },
-    },
-    orderBy: { versionNumber: "desc" },
-    select: { version: true, pdfFileKey: true },
-  });
+  const rawPaymentInstructions =
+    typeof paymentRow?.value === "string" ? paymentRow.value : "";
+  const paymentConfigured = isPaymentInstructionsConfigured(rawPaymentInstructions);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
@@ -88,7 +99,8 @@ export default async function ApplyPage() {
       <ApplicationForm
         fee={settings["membership.feeAmount"] as number}
         currency={settings["membership.currency"] as string}
-        paymentInstructions={settings["membership.paymentInstructions"] as string}
+        paymentInstructions={paymentConfigured ? rawPaymentInstructions : null}
+        secretariatEmail={org.email}
         rulesPdfUrl={
           rules?.pdfFileKey
             ? policyPdfUrl(rules.pdfFileKey)
