@@ -4,9 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import { requestPasswordReset, type AuthState } from "@/actions/auth";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/label";
-import { Alert } from "@/components/ui/misc";
+import { Field, Notice } from "@/components/kit";
 import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
 const initialState: AuthState = { ok: false };
@@ -16,29 +14,35 @@ export default function ForgotPasswordPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Reset your password</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        Enter the email address on your KOBAEC account and we will send a reset link.
+      <h1 className="text-h1 text-ink">Reset your password</h1>
+      <p className="mt-1.5 text-small text-ink-muted">
+        Enter the email address on your KOBAEC account. If it exists, a reset link will
+        be sent.
       </p>
 
       {state.message && (
-        <Alert variant={state.ok ? "success" : "destructive"} className="mt-5">
-          {state.message}
-        </Alert>
+        <div className="mt-5">
+          <Notice
+            tone={state.ok ? "success" : "danger"}
+            title={state.ok ? "Request received" : "Check your input"}
+          >
+            {state.message}
+          </Notice>
+        </div>
       )}
 
       {!state.ok && (
         <form action={formAction} className="mt-6 space-y-4" noValidate>
-          <Field label="Email address" htmlFor="email" required error={state.errors?.email}>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              autoFocus
-            />
-          </Field>
+          <Field
+            label="Email address"
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            autoFocus
+            error={state.errors?.email?.[0]}
+          />
 
           <SubmitButton className="w-full" size="lg" pendingLabel="Sending link…">
             Send reset link
@@ -46,8 +50,11 @@ export default function ForgotPasswordPage() {
         </form>
       )}
 
-      <p className="mt-8 text-center text-sm text-muted-foreground">
-        <Link href="/login" className="font-medium text-primary hover:underline">
+      <p className="mt-6 border-t border-border pt-4 text-center text-small text-ink-muted">
+        <Link
+          href="/login"
+          className="font-medium text-brand-700 hover:underline dark:text-brand-300"
+        >
           Back to sign in
         </Link>
       </p>

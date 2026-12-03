@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
-import { User, ShieldCheck, History } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, History, ShieldCheck, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/session";
 import { isStaffRole, requires2FA } from "@/lib/permissions";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { PageHeader } from "@/components/shared/page-header";
 import { TwoFactorPanel } from "@/app/account/two-factor-panel";
-import { StatusBadge, BooleanBadge } from "@/components/shared/status-badge";
-import { EmptyState } from "@/components/shared/empty-state";
-import { formatDateTime, humanizeEnum } from "@/lib/utils";
+import {
+  Card,
+  Container,
+  EmptyState,
+  Facts,
+  PageHeader,
+  StatusBadge,
+  buttonClass,
+  formatDateTime,
+} from "@/components/kit";
+import { Badge } from "@/components/ui/badge";
+import { BooleanBadge } from "@/components/shared/status-badge";
+import { humanizeEnum } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "My account" };
 export const dynamic = "force-dynamic";
@@ -45,133 +53,127 @@ export default async function AccountPage() {
   const twoFactorRequired = requires2FA(user.systemRole);
 
   return (
-    <main id="main" className="mx-auto max-w-3xl p-4 lg:p-8">
-      <PageHeader
-        title="My account"
-        description="Your sign-in details, security settings and recent account activity."
-        breadcrumbs={[{ label: "Dashboard", href: home }, { label: "Account" }]}
-      />
+    <main id="main" className="min-h-screen bg-surface-muted py-8 lg:py-10">
+      <Container className="max-w-3xl space-y-6">
+        <PageHeader
+          title="My account"
+          description="Your sign-in details, security settings and recent account activity."
+          actions={
+            <Link
+              href={home}
+              className={buttonClass({ variant: "secondary", size: "sm" })}
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Back to dashboard
+            </Link>
+          }
+        />
 
-      <div className="mb-6">
         <TwoFactorPanel
           enabled={account.twoFactorEnabled}
           mandatory={twoFactorRequired}
           remainingBackupCodes={account.backupCodes.length}
         />
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="size-4 text-muted-foreground" aria-hidden="true" />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="space-y-4">
+            <h2 className="flex items-center gap-2 text-h3 text-ink">
+              <User className="size-4 text-ink-muted" aria-hidden="true" />
               Profile
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-sm">
-              <Row label="Name" value={account.name} />
-              <Row label="Email" value={account.email} />
-              <Row label="Phone" value={account.phone ?? "—"} />
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Role</dt>
-                <dd>
-                  <Badge variant="secondary">{humanizeEnum(user.systemRole)}</Badge>
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Account status</dt>
-                <dd>
-                  <StatusBadge status={account.status} />
-                </dd>
-              </div>
-              {user.agency && <Row label="Agency" value={user.agency.name} />}
-            </dl>
-          </CardContent>
-        </Card>
+            </h2>
+            <Facts
+              items={[
+                { label: "Name", value: account.name },
+                { label: "Email", value: account.email },
+                { label: "Phone", value: account.phone ?? "—" },
+                {
+                  label: "Role",
+                  value: (
+                    <Badge variant="secondary">{humanizeEnum(user.systemRole)}</Badge>
+                  ),
+                },
+                {
+                  label: "Account status",
+                  value: <StatusBadge status={account.status} />,
+                },
+                ...(user.agency
+                  ? [{ label: "Agency", value: user.agency.name }]
+                  : []),
+              ]}
+            />
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-muted-foreground" aria-hidden="true" />
+          <Card className="space-y-4">
+            <h2 className="flex items-center gap-2 text-h3 text-ink">
+              <ShieldCheck className="size-4 text-ink-muted" aria-hidden="true" />
               Security
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="space-y-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-muted-foreground">Two-factor authentication</dt>
-                <dd>
-                  <BooleanBadge
-                    value={account.twoFactorEnabled}
-                    trueLabel="Enabled"
-                    falseLabel="Not enabled"
-                  />
-                </dd>
-              </div>
-              <Row
-                label="Last sign-in"
-                value={account.lastLoginAt ? formatDateTime(account.lastLoginAt) : "—"}
-              />
-              <Row label="Account created" value={formatDateTime(account.createdAt)} />
-            </dl>
-
-            <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+            </h2>
+            <Facts
+              items={[
+                {
+                  label: "Two-factor authentication",
+                  value: (
+                    <BooleanBadge
+                      value={account.twoFactorEnabled}
+                      trueLabel="Enabled"
+                      falseLabel="Not enabled"
+                    />
+                  ),
+                },
+                {
+                  label: "Last sign-in",
+                  value: account.lastLoginAt ? formatDateTime(account.lastLoginAt) : "—",
+                },
+                {
+                  label: "Account created",
+                  value: formatDateTime(account.createdAt),
+                },
+              ]}
+            />
+            <p className="border-t border-border pt-3 text-caption text-ink-muted">
               To change your password, sign out and use the &ldquo;Forgot password&rdquo;
               link. Reset links are single-use and expire after one hour.
             </p>
-          </CardContent>
-        </Card>
-      </div>
+          </Card>
+        </div>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <History className="size-4 text-muted-foreground" aria-hidden="true" />
+        <Card className="space-y-4">
+          <h2 className="flex items-center gap-2 text-h3 text-ink">
+            <History className="size-4 text-ink-muted" aria-hidden="true" />
             Recent sign-in activity
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+          </h2>
+
           {loginHistory.length === 0 ? (
-            <EmptyState title="No sign-in history recorded" compact />
+            <EmptyState title="No sign-in history recorded" />
           ) : (
             <ul className="divide-y divide-border">
               {loginHistory.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex flex-wrap items-center gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
+                  className="flex flex-wrap items-center gap-3 py-2.5 text-small first:pt-0 last:pb-0"
                 >
                   <BooleanBadge
                     value={entry.successful}
                     trueLabel="Success"
                     falseLabel="Failed"
                   />
-                  <span className="font-mono text-xs text-muted-foreground">
+                  <span className="font-mono text-caption text-ink-muted">
                     {entry.ipAddress ?? "unknown IP"}
                   </span>
                   {entry.failReason && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-caption text-ink-muted">
                       {humanizeEnum(entry.failReason)}
                     </span>
                   )}
-                  <span className="ml-auto text-xs text-muted-foreground">
+                  <span className="ml-auto text-caption text-ink-muted">
                     {formatDateTime(entry.createdAt)}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </Card>
+      </Container>
     </main>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value}</dd>
-    </div>
   );
 }

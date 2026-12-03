@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MailCheck, MailX, Mail } from "lucide-react";
+import { Mail, MailCheck, MailX } from "lucide-react";
 
 import { verifyEmailToken } from "@/actions/auth";
-import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/misc";
+import { Notice, buttonClass } from "@/components/kit";
 
 export const metadata: Metadata = {
   title: "Verify email",
@@ -20,21 +19,22 @@ export default async function VerifyEmailPage({
 }) {
   const { token } = await searchParams;
 
-  // No token: the user landed here after registering, before opening the email.
   if (!token) {
     return (
       <div className="text-center">
-        <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
           <Mail className="size-6" aria-hidden="true" />
         </span>
-        <h1 className="text-2xl font-semibold tracking-tight">Check your email</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+        <h1 className="text-h1 text-ink">Check your email</h1>
+        <p className="mt-2 text-small text-ink-muted">
           We have sent a verification link to your email address. Open it to activate your
           KOBAEC account. The link expires in 24 hours.
         </p>
-        <Button asChild variant="outline" className="mt-6">
-          <Link href="/login">Back to sign in</Link>
-        </Button>
+        <div className="mt-6">
+          <Link href="/login" className={buttonClass({ variant: "secondary" })}>
+            Back to sign in
+          </Link>
+        </div>
       </div>
     );
   }
@@ -57,19 +57,27 @@ export default async function VerifyEmailPage({
         )}
       </span>
 
-      <h1 className="text-2xl font-semibold tracking-tight">
+      <h1 className="text-h1 text-ink">
         {result.ok ? "Email verified" : "Verification failed"}
       </h1>
 
-      <Alert variant={result.ok ? "success" : "destructive"} className="mt-5 text-left">
-        {result.message}
-      </Alert>
+      <div className="mt-5 text-left">
+        <Notice
+          tone={result.ok ? "success" : "danger"}
+          title={result.ok ? "Confirmed" : "Unable to verify"}
+        >
+          {result.message}
+        </Notice>
+      </div>
 
-      <Button asChild className="mt-6">
-        <Link href={result.ok ? "/login?verified=1" : "/forgot-password"}>
+      <div className="mt-6">
+        <Link
+          href={result.ok ? "/login?verified=1" : "/forgot-password"}
+          className={buttonClass({ variant: "primary" })}
+        >
           {result.ok ? "Sign in" : "Request a new link"}
         </Link>
-      </Button>
+      </div>
     </div>
   );
 }

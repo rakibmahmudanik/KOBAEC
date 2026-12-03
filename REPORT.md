@@ -1,7 +1,7 @@
 # KOBAEC redesign report
 
 ## Short summary (Banglish)
-In progress — Steps 0–4 complete (Step 5 next).
+In progress — Steps 0–5 complete (Step 6 next).
 
 ## Step by step
 
@@ -92,6 +92,24 @@ In progress — Steps 0–4 complete (Step 5 next).
 - Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/members` `120 kB`, `/policies/[slug]` `119 kB`, `/news` `120 kB`, `/about` & `/contact` & `/executive-committee` `116 kB` First Load JS).
 - Ki verify korini: Live browser rendering and mobile/desktop inspection (scheduled in Step 8).
 - Spec note: `docs/PAGES.md` mentions `max-w-prose-doc`, whereas `src/app/globals.css` defines `--container-reading: 44rem` (`max-w-reading`), so `max-w-reading` is used across policy and article readers.
+- Commit: `61cd8ea`
+
+### Step 5: Apply, status, auth, and account (done)
+- Ki korechi:
+  - Redesigned `/apply` (`src/app/(public)/apply/page.tsx` and `src/app/(public)/apply/application-form.tsx`) into a 6-step client flow (`Agency`, `Owner`, `Documents`, `Payment`, `Rules and signature`, `Review and submit`) using kit `Stepper` (`Step X of 6`), per-step Zod validation (`applicationAgencySchema`, `applicationOwnerSchema`, `applicationPaymentSchema` + client file/signature/payment-configured checks), dynamically loaded `SignaturePad` (`next/dynamic` with `ssr: false`), `sessionStorage` draft persistence strictly limited to non-sensitive text fields (never storing `ownerNid`, `ownerPassport`, `signature`, rules acceptance, declaration, or files), step-heading focus on step changes, and preserved file/canvas state when navigating Back.
+  - Updated `/apply/submitted` (`src/app/(public)/apply/submitted/page.tsx` + `copy-reference-button.tsx`) with a clipboard `Copy reference` button, `2 to 4 weeks` review expectation, and prefilled `/apply/status?ref=...` link.
+  - Updated `/apply/status` (`src/app/(public)/apply/status/page.tsx`) using `Container`, `PageHeader`, `Card`, `Field`, `StatusBadge`, `Notice`, and `Timeline`.
+  - Updated `(auth)` (`src/app/(auth)/layout.tsx`, `login/page.tsx`, `login/login-form.tsx`, `forgot-password/page.tsx`, `reset-password/page.tsx`, `verify-email/page.tsx`) to a single centered `max-w-form` column without marketing bullets, keeping numeric/one-time-code TOTP attributes and non-enumerating responses.
+  - Updated `/account` (`src/app/account/page.tsx`) with `Container`, `PageHeader`, `Facts`, `StatusBadge`, and `EmptyState`.
+- Kon file (path: ki bodlechi):
+  - `src/app/(public)/apply/page.tsx`, `src/app/(public)/apply/application-form.tsx`: 6-step wizard, per-step validation, safe `sessionStorage` draft, dynamic `SignaturePad`, review summary.
+  - `src/app/(public)/apply/submitted/page.tsx`, `src/app/(public)/apply/submitted/copy-reference-button.tsx`: copyable reference number and next-step guidance.
+  - `src/app/(public)/apply/status/page.tsx`: kit-aligned status lookup and `Timeline`.
+  - `src/app/(auth)/layout.tsx`, `src/app/(auth)/login/page.tsx`, `src/app/(auth)/login/login-form.tsx`, `src/app/(auth)/forgot-password/page.tsx`, `src/app/(auth)/reset-password/page.tsx`, `src/app/(auth)/verify-email/page.tsx`: single-column `max-w-form` auth experience.
+  - `src/app/account/page.tsx`: account summary with kit primitives.
+- Browser e kothay dekhben (URL): `/apply`, `/apply/submitted?ref=APP-2026-0001`, `/apply/status`, `/login`, `/forgot-password`, `/verify-email`, `/account`
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/apply` `165 kB`, `/apply/status` `116 kB`, `/apply/submitted` `117 kB`, `/login` `140 kB`, `/verify-email` `116 kB` First Load JS).
+- Ki verify korini: Live multi-step form submission + `SignaturePad` drawing + auth flow end-to-end in a browser (queued for Step 8 pass).
 - Commit: pending
 
 ## Owner ke ja dite hobe
