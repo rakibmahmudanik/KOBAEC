@@ -168,18 +168,18 @@ export default async function FinancePage({
                     </span>
                   </span>
                   <span className="shrink-0 text-right text-xs tabular-nums">
-                    <span className="block text-emerald-600 dark:text-emerald-400">
+                    <span className="block text-success-ink">
                       +{money(m.income)}
                     </span>
-                    <span className="block text-rose-600 dark:text-rose-400">
+                    <span className="block text-danger-ink">
                       −{money(m.expense)}
                     </span>
                   </span>
                   <span
                     className={`w-24 shrink-0 text-right text-sm font-medium tabular-nums ${
                       m.net >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-rose-600 dark:text-rose-400"
+                        ? "text-success-ink"
+                        : "text-danger-ink"
                     }`}
                   >
                     {m.net >= 0 ? "+" : "−"}
@@ -278,8 +278,8 @@ export default async function FinancePage({
                       <td
                         className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${
                           row.direction === "INCOME"
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : "text-rose-600 dark:text-rose-400"
+                            ? "text-success-ink"
+                            : "text-danger-ink"
                         }`}
                       >
                         {row.direction === "INCOME" ? "+" : "−"}

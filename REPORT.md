@@ -39,9 +39,24 @@ In progress — Step 0 complete.
 - Browser e kothay dekhben (URL): `/apply`, `/about`, `/` (footer), `/admin/settings`
 - Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0 with Next.js 15.5.29).
 - Ki verify korini: Live DB `system_settings` values (local node DB check hit sandbox/memory error) and live browser form submission; secret rotation if old Next.js ran in production.
-- Commit: pending
+- Commit: `fe41720`
 
-## Owner ke ja dite hobe
+### Step 2: Foundation (done)
+- Ki korechi:
+  - Added `Inter` (`--font-inter`, weights 400/500/600, `swap`) and `Noto_Sans_Bengali` (`--font-bengali`, weights 400/500/600, `swap`, `preload: false`) via `next/font/google` in `src/app/layout.tsx` matching `src/app/globals.css`.
+  - Added a keyboard-accessible skip link (`Skip to main content` -> `#main`) in `src/app/layout.tsx` and ensured `id="main"` is present on `<main>` across `(public)`, `(auth)`, `/portal`, `/admin`, `/account`, `/notifications`, `/not-found`, `/unauthorized`, and new `src/app/error.tsx`.
+  - Replaced soft-background status text and badge/alert styles (`bg-emerald-50 text-emerald-700`, etc.) with semantic `-soft` / `-ink` token pairs (`bg-success-soft text-success-ink`, `bg-warning-soft text-warning-ink`, `bg-danger-soft text-danger-ink`, `bg-info-soft text-info-ink`) across `badge.tsx`, `misc.tsx`, `stats-card.tsx`, `complaint-detail.tsx`, `rsvp-form.tsx`, `verify-email`, `apply/submitted`, `compliance`, `accept-policy-card`, `admin/members/[id]`, `admin/finance`, and `unauthorized`.
+  - Removed `animate-pulse` from `Skeleton` (`misc.tsx`) and `animate-spin` from `SubmitButton` (`confirmation-dialog.tsx`) per motion guidelines.
+  - Added `lang="bn"` to Bengali text in `src/app/(public)/apply/application-form.tsx`.
+- Kon file (path: ki bodlechi):
+  - `src/app/layout.tsx`: added `Noto_Sans_Bengali` + `Inter` weights + skip link.
+  - `src/app/(public)/layout.tsx`, `src/app/(auth)/layout.tsx`, `src/app/portal/layout.tsx`, `src/app/admin/layout.tsx`, `src/app/account/page.tsx`, `src/app/notifications/page.tsx`, `src/app/not-found.tsx`, `src/app/unauthorized/page.tsx`, `src/app/error.tsx`: added `id="main"` landmarks and root error boundary.
+  - `src/components/ui/badge.tsx`, `src/components/ui/misc.tsx`, `src/components/shared/confirmation-dialog.tsx`, `src/components/shared/stats-card.tsx`, `src/components/shared/complaint-detail.tsx`, `src/app/portal/meetings/[id]/rsvp-form.tsx`, `src/app/portal/compliance/page.tsx`, `src/app/portal/policies/accept-policy-card.tsx`, `src/app/admin/members/[id]/page.tsx`, `src/app/admin/finance/page.tsx`, `src/app/(auth)/verify-email/page.tsx`, `src/app/(public)/apply/submitted/page.tsx`: semantic `-soft`/`-ink` tokens and removed pulsing/spinning classes.
+  - `src/app/(public)/apply/application-form.tsx`: `lang="bn"` on Bangla rules title.
+- Browser e kothay dekhben (URL): Any route (`/`, `/verify`, `/apply`, `/portal`, `/admin`, `/login`) in light & dark mode (including Tab key from top for skip link).
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0 with both `Inter` and `Noto_Sans_Bengali` compiled cleanly).
+- Ki verify korini: Visual light/dark contrast inspection in a live browser (will run final pass in Step 8 or after server verification).
+- Commit: pending
 | Item | Keno |
 |---|---|
 | Real Bank account details + bKash / Nagad merchant numbers (enter in `/admin/settings` → Membership) | `/apply` payment box and submission are paused until real accounts are saved in `membership.paymentInstructions` |

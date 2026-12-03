@@ -17,10 +17,10 @@ export default async function UnauthorizedPage() {
   const home = user && isStaffRole(user.systemRole) ? "/admin" : "/portal";
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <main id="main" className="flex min-h-screen items-center justify-center p-4">
       <Card className="max-w-md">
         <CardContent className="p-8 text-center">
-          <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+          <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger-ink">
             <ShieldX className="size-6" aria-hidden="true" />
           </span>
 
@@ -42,6 +42,6 @@ export default async function UnauthorizedPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

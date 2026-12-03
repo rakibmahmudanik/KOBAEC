@@ -413,7 +413,7 @@ export function ApplicationForm({
         title="KOBAEC Rules and Regulations"
         description="Every member agency accepts these in full on joining. Read the document, then sign below."
       >
-        <p className="text-sm font-medium">মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা</p>
+        <p lang="bn" className="text-sm font-medium">মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা</p>
         <p className="mt-1 text-sm text-muted-foreground">
           The governing rules of the Korea Bangladesh Education Council — 30 sections
           covering member independence, student management, ethical standards,

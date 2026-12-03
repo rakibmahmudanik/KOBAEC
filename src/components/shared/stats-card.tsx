@@ -26,10 +26,10 @@ export function StatsCard({
 }) {
   const toneRing = {
     default: "bg-muted text-muted-foreground",
-    success: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400",
-    warning: "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400",
-    danger: "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400",
-    info: "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400",
+    success: "bg-success-soft text-success-ink",
+    warning: "bg-warning-soft text-warning-ink",
+    danger: "bg-danger-soft text-danger-ink",
+    info: "bg-info-soft text-info-ink",
   }[tone];
 
   const body = (
@@ -53,8 +53,8 @@ export function StatsCard({
                   className={cn(
                     "inline-flex items-center gap-0.5 font-medium",
                     trend.value >= 0
-                      ? "text-emerald-600 dark:text-emerald-400"
-                      : "text-red-600 dark:text-red-400",
+                      ? "text-success-ink"
+                      : "text-danger-ink",
                   )}
                 >
                   {trend.value >= 0 ? (

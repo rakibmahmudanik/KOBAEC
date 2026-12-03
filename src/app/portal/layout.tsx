@@ -78,7 +78,7 @@ export default async function PortalLayout({
           <p className="truncate text-sm font-medium">{user.agency.name}</p>
         </Topbar>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main id="main" className="flex-1 p-4 lg:p-6">
           {/* Restricted status is stated on every page, not just the dashboard. */}
           {terminated && (
             <Alert variant="destructive" className="mb-5" title="Membership terminated">

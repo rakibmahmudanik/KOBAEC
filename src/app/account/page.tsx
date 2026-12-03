@@ -45,7 +45,7 @@ export default async function AccountPage() {
   const twoFactorRequired = requires2FA(user.systemRole);
 
   return (
-    <div className="mx-auto max-w-3xl p-4 lg:p-8">
+    <main id="main" className="mx-auto max-w-3xl p-4 lg:p-8">
       <PageHeader
         title="My account"
         description="Your sign-in details, security settings and recent account activity."
@@ -163,7 +163,7 @@ export default async function AccountPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
 

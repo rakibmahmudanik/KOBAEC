@@ -22,7 +22,7 @@ export default async function ApplicationSubmittedPage({
     <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:py-24">
       <Card>
         <CardContent className="p-8 text-center">
-          <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+          <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-success-soft text-success-ink">
             <CheckCircle2 className="size-7" aria-hidden="true" />
           </span>
 

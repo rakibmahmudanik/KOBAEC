@@ -239,8 +239,8 @@ export function ComplaintDetail({
                         <div
                           className={
                             update.isInternal
-                              ? "mt-2 whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/30"
-                              : "mt-2 whitespace-pre-wrap rounded-lg border border-border bg-card p-3 text-sm"
+                              ? "mt-2 whitespace-pre-wrap rounded-card border border-warning bg-warning-soft p-3 text-small text-warning-ink"
+                              : "mt-2 whitespace-pre-wrap rounded-card border border-border bg-card p-3 text-small"
                           }
                         >
                           {update.note}
@@ -289,7 +289,7 @@ export function ComplaintDetail({
                       linkBase={agencyLinkBase}
                     />
                     {!complaint.respondentAgency && complaint.respondentName && (
-                      <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+                      <span className="mt-1 block text-xs text-warning-ink">
                         Not a KOBAEC member — the association has no authority to sanction
                         this party.
                       </span>

@@ -46,8 +46,8 @@ export default async function VerifyEmailPage({
       <span
         className={
           result.ok
-            ? "mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
-            : "mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400"
+            ? "mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-success-soft text-success-ink"
+            : "mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger-ink"
         }
       >
         {result.ok ? (

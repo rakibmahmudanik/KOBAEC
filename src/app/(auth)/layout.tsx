@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <KobaecWordmark />
         </Link>
 
-        <main className="mx-auto w-full max-w-sm py-10">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-sm py-10">{children}</main>
 
         <footer className="mt-auto text-xs text-muted-foreground">
           <p>

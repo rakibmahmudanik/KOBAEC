@@ -166,7 +166,7 @@ export default async function MemberDetailPage({
           <Cell label="Good standing">
             <StatusBadge status={agency.standingStatus} />
             {agency.standingOverride && (
-              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+              <p className="mt-1 text-xs text-warning-ink">
                 Manually overridden
               </p>
             )}
@@ -280,12 +280,12 @@ export default async function MemberDetailPage({
             </CardHeader>
             <CardContent>
               {agency.standingOverride && (
-                <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                <div className="mb-4 rounded-card border border-warning bg-warning-soft p-4 text-small text-warning-ink">
                   <p className="font-medium">Status manually overridden</p>
-                  <p className="mt-1 text-muted-foreground">
+                  <p className="mt-1">
                     {agency.standingOverrideReason}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-caption">
                     The engine would otherwise report{" "}
                     <strong>{humanizeEnum(standing.standing)}</strong>.
                   </p>

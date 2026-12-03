@@ -93,16 +93,16 @@ export default async function CompliancePage() {
       <Card
         className={
           goodStanding
-            ? "mb-6 border-emerald-200 dark:border-emerald-900"
-            : "mb-6 border-amber-200 dark:border-amber-900"
+            ? "mb-6 border-success"
+            : "mb-6 border-warning"
         }
       >
         <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
           <span
             className={
               goodStanding
-                ? "flex size-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
-                : "flex size-12 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400"
+                ? "flex size-12 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-ink"
+                : "flex size-12 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning-ink"
             }
           >
             <ShieldCheck className="size-6" aria-hidden="true" />
@@ -112,7 +112,7 @@ export default async function CompliancePage() {
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={standing.standing} />
               {standing.overridden && (
-                <span className="text-xs text-amber-600 dark:text-amber-400">
+                <span className="text-xs text-warning-ink">
                   Status set manually by KOBAEC
                 </span>
               )}
@@ -187,7 +187,7 @@ export default async function CompliancePage() {
                           : "Not uploaded"}
                       </p>
                       {doc?.reviewNote && (
-                        <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                        <p className="mt-1 text-xs text-warning-ink">
                           {doc.reviewNote}
                         </p>
                       )}
@@ -347,7 +347,7 @@ export default async function CompliancePage() {
                     </details>
 
                     {openAppeal && (
-                      <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900 dark:bg-blue-950/30">
+                      <div className="mt-3 rounded-card border border-info bg-info-soft p-3 text-info-ink">
                         <p className="flex flex-wrap items-center gap-2 text-xs">
                           <StatusBadge status={openAppeal.status} showIcon={false} />
                           <span className="font-mono text-muted-foreground">
@@ -374,7 +374,7 @@ export default async function CompliancePage() {
                       <p
                         className={
                           appealDays >= 0
-                            ? "mt-2 text-xs text-amber-600 dark:text-amber-400"
+                            ? "mt-2 text-xs text-warning-ink"
                             : "mt-2 text-xs text-muted-foreground"
                         }
                       >

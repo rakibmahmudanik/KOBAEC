@@ -43,7 +43,7 @@ export function AcceptPolicyCard({
   // Once accepted the card reports the outcome instead of re-rendering the form.
   if (state.ok && state.message) {
     return (
-      <Card className="border-emerald-200 dark:border-emerald-900">
+      <Card className="border-success">
         <CardContent className="p-5">
           <Alert variant="success" title="Acceptance recorded">
             {state.message}
@@ -54,7 +54,7 @@ export function AcceptPolicyCard({
   }
 
   return (
-    <Card className={deadlineOverdue ? "border-red-200 dark:border-red-900" : "border-amber-200 dark:border-amber-900"}>
+    <Card className={deadlineOverdue ? "border-destructive" : "border-warning"}>
       <CardContent className="p-5">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{category}</Badge>
