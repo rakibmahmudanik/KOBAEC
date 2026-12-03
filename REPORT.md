@@ -56,7 +56,27 @@ In progress — Step 0 complete.
 - Browser e kothay dekhben (URL): Any route (`/`, `/verify`, `/apply`, `/portal`, `/admin`, `/login`) in light & dark mode (including Tab key from top for skip link).
 - Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0 with both `Inter` and `Noto_Sans_Bengali` compiled cleanly).
 - Ki verify korini: Visual light/dark contrast inspection in a live browser (will run final pass in Step 8 or after server verification).
+- Commit: `c489036`
+
+### Step 3: Public shell, home, verify (done — browser width pass deferred to Step 8)
+- Ki korechi:
+  - Replaced `PublicHeader` with kit `SiteHeader` (64px sticky card header, 5 main links: Members, Policies, News, About, Contact, `Verify` primary CTA, `Member login` or `Dashboard` link, `<dialog>` mobile menu, persistent verification notice bar removed) and added `sizes="140px"` to `KobaecWordmark` so the logo never requests `w=3840`.
+  - Updated `PublicFooter` to wrap kit `SiteFooter` (`bg-sidebar`), dynamically linking published public policies and hiding the Executive committee link when none are published.
+  - Redesigned `/` (`src/app/(public)/page.tsx`) using `HomeHero`, `Accountability`, `JoinSteps` (with live fee from settings), hiding public counters below `features.minPublicMemberCounter` (default `10`, exposed in `/admin/settings`), hiding the members preview below 3 listed members, and hiding empty News/Policies columns.
+  - Redesigned `/verify` (`src/app/(public)/verify/page.tsx`) keeping `force-dynamic`, `?id=` query param, and `lookupMember()`, adding `try/catch` system-error handling, trimming/uppercasing input, and mapping all states (`good`, `attention`, `expired`, `suspended`, `terminated`, `not-found`, `error`) to `VerifyResult` (with `Good standing` badge and Bangladesh time).
+- Kon file (path: ki bodlechi):
+  - `src/components/layout/brand.tsx`: added `sizes="140px"` on `KobaecWordmark`.
+  - `src/components/kit/site-header.tsx`, `src/components/layout/public-header.tsx`: integrated `SiteHeader` with `authLink` support and backdrop close.
+  - `src/components/layout/public-footer.tsx`: integrated `SiteFooter` with dynamic published policies and conditional committee link.
+  - `src/lib/settings.ts`, `src/app/admin/settings/page.tsx`: added `features.minPublicMemberCounter` setting (default `10`).
+  - `src/app/(public)/page.tsx`: redesigned homepage with kit sections and conditional visibility rules.
+  - `src/components/kit/verify-result.tsx`, `src/app/(public)/verify/page.tsx`: mapped all 7 verification outcomes + good standing + expiry date message.
+- Browser e kothay dekhben (URL): `/`, `/verify`, `/verify?id=KOBAEC-2026-001`
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/` First Load JS `116 kB`, `/verify` dropped from `123 kB` to `116 kB`).
+- Ki verify korini: Live browser rendering of all 7 `/verify` states at 360px and 1280px (scheduled in Step 8 verification pass).
 - Commit: pending
+
+## Owner ke ja dite hobe
 | Item | Keno |
 |---|---|
 | Real Bank account details + bKash / Nagad merchant numbers (enter in `/admin/settings` → Membership) | `/apply` payment box and submission are paused until real accounts are saved in `membership.paymentInstructions` |

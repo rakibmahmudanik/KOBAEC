@@ -39,6 +39,7 @@ export const SETTING_DEFAULTS = {
   "features.studentRegistration": false,
   "features.publicDirectory": true,
   "features.publicNews": true,
+  "features.minPublicMemberCounter": 10,
 
   "security.sessionHours": 8,
   "security.require2faForStaff": true,

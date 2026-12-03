@@ -68,6 +68,7 @@ const GROUPS = [
       { key: "notifications.smsEnabled", label: "Send SMS notifications", type: "boolean" as const },
       { key: "features.publicDirectory", label: "Public member directory enabled", type: "boolean" as const },
       { key: "features.publicNews", label: "Public news page enabled", type: "boolean" as const },
+      { key: "features.minPublicMemberCounter", label: "Minimum active members before showing public counters", type: "number" as const },
       { key: "features.studentRegistration", label: "Student registration module (phase 4)", type: "boolean" as const },
     ],
   },
