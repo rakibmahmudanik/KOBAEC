@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Megaphone, Pin } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SectionHeading } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { EmptyState } from "@/components/shared/empty-state";
+import { humanizeEnum } from "@/lib/utils";
+import {
+  Container,
+  PageHeader,
+  EmptyState,
+  StatusBadge,
+  formatDate,
+  buttonClass,
+} from "@/components/kit";
 import { FilterSelect, FilterBar, SearchInput } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
-import { formatDate, humanizeEnum } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "News & announcements",
@@ -31,10 +33,14 @@ export default async function NewsPage({
   const params = await searchParams;
   const page = Math.max(1, Number(params.page) || 1);
 
-  const where: Prisma.AnnouncementWhereInput = {
+  const baseWhere: Prisma.AnnouncementWhereInput = {
     deletedAt: null,
     isPublic: true,
     publishedAt: { not: null, lte: new Date() },
+  };
+
+  const where: Prisma.AnnouncementWhereInput = {
+    ...baseWhere,
     ...(params.category
       ? { category: params.category as Prisma.EnumAnnouncementCategoryFilter["equals"] }
       : {}),
@@ -48,7 +54,8 @@ export default async function NewsPage({
       : {}),
   };
 
-  const [items, total] = await Promise.all([
+  const [totalPublic, items, filteredTotal, categoryRows] = await Promise.all([
+    prisma.announcement.count({ where: baseWhere }),
     prisma.announcement.findMany({
       where,
       orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
@@ -66,87 +73,109 @@ export default async function NewsPage({
       },
     }),
     prisma.announcement.count({ where }),
+    prisma.announcement.groupBy({
+      by: ["category"],
+      where: baseWhere,
+      _count: true,
+    }),
   ]);
 
+  const activeCategories = categoryRows
+    .filter((row) => row._count > 0)
+    .map((row) => ({ value: row.category, label: humanizeEnum(row.category) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:py-20">
-      <SectionHeading
-        eyebrow="News"
+    <Container className="py-12 md:py-16">
+      <PageHeader
         title="Announcements and notices"
-        description="Official KOBAEC communications, including embassy and immigration updates that affect member agencies and their students."
+        description="Official KOBAEC communications, including embassy and immigration updates affecting member agencies and students."
       />
 
-      <FilterBar>
-        <SearchInput placeholder="Search announcements…" className="w-full sm:max-w-sm" />
-        <FilterSelect
-          paramName="category"
-          label="Category"
-          allLabel="All categories"
-          options={[
-            { value: "EMBASSY", label: "Embassy" },
-            { value: "IMMIGRATION", label: "Immigration" },
-            { value: "UNIVERSITY", label: "University" },
-            { value: "VISA", label: "Visa" },
-            { value: "ORGANIZATION", label: "Organisation" },
-            { value: "POLICY", label: "Policy" },
-            { value: "MEMBERSHIP", label: "Membership" },
-          ]}
-        />
-      </FilterBar>
-
-      {items.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
-          title="No announcements found"
-          description="Public notices published by KOBAEC appear here."
-        />
-      ) : (
-        <>
-          <ul className="space-y-4">
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link href={`/news/${item.slug}`} className="group block">
-                  <Card className="transition-shadow group-hover:shadow-md">
-                    <CardContent className="p-6">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.isPinned && (
-                          <Badge variant="secondary">
-                            <Pin className="size-3" aria-hidden="true" />
-                            Pinned
-                          </Badge>
-                        )}
-                        <StatusBadge status={item.priority} />
-                        <Badge variant="outline">{humanizeEnum(item.category)}</Badge>
-                        <span className="ml-auto text-xs text-muted-foreground">
-                          {formatDate(item.publishedAt)}
-                        </span>
-                      </div>
-
-                      <h2 className="mt-3 text-lg font-semibold leading-snug group-hover:text-primary">
-                        {item.title}
-                      </h2>
-
-                      {item.summary && (
-                        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                          {item.summary}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                </Link>
-              </li>
-            ))}
-          </ul>
-
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={total}
-            baseUrl="/news"
-            searchParams={params}
+      <div className="mt-8">
+        {totalPublic === 0 ? (
+          <EmptyState
+            title="No announcements published yet"
+            description="Public notices published by KOBAEC appear here."
           />
-        </>
-      )}
-    </div>
+        ) : (
+          <>
+            <FilterBar>
+              <SearchInput placeholder="Search announcements…" className="w-full sm:max-w-sm" />
+              {activeCategories.length > 0 && (
+                <FilterSelect
+                  paramName="category"
+                  label="Category"
+                  allLabel="All categories"
+                  options={activeCategories}
+                />
+              )}
+            </FilterBar>
+
+            {items.length === 0 ? (
+              <EmptyState
+                title="No announcements match those filters"
+                description="Try clearing the search or selecting another category."
+                action={
+                  <Link href="/news" className={buttonClass({ variant: "secondary", size: "sm" })}>
+                    Clear filters
+                  </Link>
+                }
+              />
+            ) : (
+              <>
+                <ul className="divide-y rounded-card border bg-card">
+                  {items.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href={`/news/${item.slug}`}
+                        className="block px-4 py-4 transition-colors duration-[120ms] hover:bg-accent md:px-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={item.priority} />
+                            <span className="text-caption text-muted-foreground">
+                              {humanizeEnum(item.category)}
+                            </span>
+                            {item.isPinned && (
+                              <span className="text-caption font-medium text-primary">
+                                · Pinned
+                              </span>
+                            )}
+                          </div>
+                          {item.publishedAt && (
+                            <time
+                              dateTime={item.publishedAt.toISOString()}
+                              className="text-caption text-muted-foreground"
+                            >
+                              {formatDate(item.publishedAt)}
+                            </time>
+                          )}
+                        </div>
+
+                        <h2 className="mt-2 text-h3 font-semibold">{item.title}</h2>
+                        {item.summary && (
+                          <p className="mt-1 max-w-reading text-small text-muted-foreground">
+                            {item.summary}
+                          </p>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+
+                <Pagination
+                  page={page}
+                  pageSize={PAGE_SIZE}
+                  total={filteredTotal}
+                  baseUrl="/news"
+                  searchParams={params}
+                />
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </Container>
   );
 }

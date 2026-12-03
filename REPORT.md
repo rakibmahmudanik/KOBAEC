@@ -1,7 +1,7 @@
 # KOBAEC redesign report
 
 ## Short summary (Banglish)
-In progress — Step 0 complete.
+In progress — Steps 0–4 complete (Step 5 next).
 
 ## Step by step
 
@@ -74,6 +74,24 @@ In progress — Step 0 complete.
 - Browser e kothay dekhben (URL): `/`, `/verify`, `/verify?id=KOBAEC-2026-001`
 - Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/` First Load JS `116 kB`, `/verify` dropped from `123 kB` to `116 kB`).
 - Ki verify korini: Live browser rendering of all 7 `/verify` states at 360px and 1280px (scheduled in Step 8 verification pass).
+- Commit: `7e7ef75`
+
+### Step 4: Public directory, policies, news, about, committee, contact (done)
+- Ki korechi:
+  - Redesigned `/members` (`src/app/(public)/members/page.tsx`) with URL-driven search, city, and status filters, clean list rows (agency name, monospace KOBAEC ID, city, `StatusBadge`), and `PAGE_SIZE = 25` pagination; hides filter controls and shows `"No agencies are listed yet."` + Verify button when total listed agencies is zero, and `"No agencies match."` + `"Clear filters"` when filters return empty.
+  - Redesigned `/members/[slug]` (`src/app/(public)/members/[slug]/page.tsx`) placing any suspension/termination/expiry `Notice` first, followed by `PageHeader`, `Facts` for membership & contact details, and public verification disclaimer.
+  - Redesigned `/policies` and `/policies/[slug]` (`src/app/(public)/policies/page.tsx`, `src/app/(public)/policies/[slug]/page.tsx`, `src/components/shared/policy-content.tsx`): dated list rows, `max-w-reading` (`44rem`, noted vs `PAGES.md`'s `max-w-prose-doc` name) reading column with sticky desktop section outline (`extractPolicySections()` + `scroll-mt-24`), version switcher, `Facts`, PDF download link, `PrintButton`, and `DocumentReader`.
+  - Redesigned `/news` and `/news/[slug]` (`src/app/(public)/news/page.tsx`, `src/app/(public)/news/[slug]/page.tsx`): dynamic category filter showing only categories that have published posts, dated list rows, and clean single-column article reader.
+  - Redesigned `/about`, `/executive-committee`, and `/contact` (`src/app/(public)/about/page.tsx`, `src/app/(public)/executive-committee/page.tsx`, `src/app/(public)/contact/page.tsx`): plain prose + Mission/Vision, public counters hidden below `features.minPublicMemberCounter`, three-column line-split standards pillars, plain list membership requirements, conditional Executive committee link, clean committee member rows, and `Facts` contact list + two-column `We can` / `We cannot` disclosure on `/contact`.
+- Kon file (path: ki bodlechi):
+  - `src/app/(public)/members/page.tsx`, `src/app/(public)/members/[slug]/page.tsx`: public directory and agency detail pages using kit primitives.
+  - `src/components/shared/policy-content.tsx`, `src/app/(public)/policies/page.tsx`, `src/app/(public)/policies/[slug]/page.tsx`: reading-width policy list/detail with section anchor navigation.
+  - `src/app/(public)/news/page.tsx`, `src/app/(public)/news/[slug]/page.tsx`: news list and article detail with populated-category filtering.
+  - `src/app/(public)/about/page.tsx`, `src/app/(public)/executive-committee/page.tsx`, `src/app/(public)/contact/page.tsx`: institutional about, committee, and contact scope pages.
+- Browser e kothay dekhben (URL): `/members`, `/policies`, `/news`, `/about`, `/executive-committee`, `/contact`
+- Ki check korechi (command and result): `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0; `/members` `120 kB`, `/policies/[slug]` `119 kB`, `/news` `120 kB`, `/about` & `/contact` & `/executive-committee` `116 kB` First Load JS).
+- Ki verify korini: Live browser rendering and mobile/desktop inspection (scheduled in Step 8).
+- Spec note: `docs/PAGES.md` mentions `max-w-prose-doc`, whereas `src/app/globals.css` defines `--container-reading: 44rem` (`max-w-reading`), so `max-w-reading` is used across policy and article readers.
 - Commit: pending
 
 ## Owner ke ja dite hobe

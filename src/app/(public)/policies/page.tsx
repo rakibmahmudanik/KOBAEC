@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ScrollText, ArrowRight } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { SectionHeading } from "@/components/shared/page-header";
-import { EmptyState } from "@/components/shared/empty-state";
-import { formatDate, humanizeEnum } from "@/lib/utils";
+import { humanizeEnum } from "@/lib/utils";
+import {
+  Container,
+  PageHeader,
+  Card,
+  EmptyState,
+  StatusBadge,
+  formatDate,
+} from "@/components/kit";
 
 export const metadata: Metadata = {
   title: "Policies & regulations",
@@ -45,77 +48,59 @@ export default async function PublicPoliciesPage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
-      <SectionHeading
-        eyebrow="Standards"
+    <Container className="py-12 md:py-16">
+      <PageHeader
         title="KOBAEC policies and regulations"
-        description="These are the standards every member agency accepts as a condition of membership. They are published in full so students, parents and universities can hold members to them."
+        description="Published standards accepted by member agencies as a condition of membership."
       />
 
-      {policies.length === 0 ? (
-        <EmptyState
-          icon={ScrollText}
-          title="No policies published publicly yet"
-          description="Published policies will appear here."
-        />
-      ) : (
-        <div className="space-y-4">
-          {policies.map((policy) => {
-            const current = policy.versions[0];
-            return (
-              <Link key={policy.id} href={`/policies/${policy.slug}`} className="group block">
-                <Card className="transition-shadow group-hover:shadow-md">
-                  <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-                      <ScrollText className="size-5" aria-hidden="true" />
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{humanizeEnum(policy.category)}</Badge>
-                        <Badge variant="secondary">Version {current?.version}</Badge>
-                        {current?.requiresAcknowledgement && (
-                          <Badge variant="info">Acknowledgement required</Badge>
-                        )}
-                      </div>
-
-                      <h2 className="mt-2 font-semibold group-hover:text-primary">
-                        {policy.title}
-                      </h2>
-
+      <div className="mt-8">
+        {policies.length === 0 ? (
+          <EmptyState
+            title="No policies published publicly yet"
+            description="Published policies will appear here."
+          />
+        ) : (
+          <ul className="divide-y rounded-card border bg-card">
+            {policies.map((policy) => {
+              const current = policy.versions[0];
+              return (
+                <li key={policy.id}>
+                  <Link
+                    href={`/policies/${policy.slug}`}
+                    className="flex flex-col gap-2 px-4 py-4 transition-colors duration-[120ms] hover:bg-accent sm:flex-row sm:items-center sm:justify-between md:px-5"
+                  >
+                    <div className="min-w-0 max-w-reading">
+                      <p className="text-body font-semibold">{policy.title}</p>
                       {policy.summary && (
-                        <p className="mt-1 text-sm text-muted-foreground">{policy.summary}</p>
+                        <p className="mt-1 text-small text-muted-foreground">{policy.summary}</p>
                       )}
-
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Effective {formatDate(current?.effectiveAt)} · published{" "}
-                        {formatDate(current?.publishedAt)}
+                      <p className="mt-1.5 text-caption text-muted-foreground">
+                        {humanizeEnum(policy.category)}
+                        {current?.version && ` · Version ${current.version}`}
+                        {current?.effectiveAt && ` · Effective ${formatDate(current.effectiveAt)}`}
                       </p>
                     </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {current?.requiresAcknowledgement && (
+                        <StatusBadge status="PUBLISHED" label="Binding" />
+                      )}
+                      <span className="text-small text-primary">Read</span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
 
-                    <ArrowRight
-                      className="hidden size-4 shrink-0 text-muted-foreground sm:block"
-                      aria-hidden="true"
-                    />
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      )}
-
-      <Card className="mt-10 border-dashed">
-        <CardContent className="p-6">
-          <h2 className="font-semibold">Version control</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            KOBAEC never rewrites a published policy in place. When a policy changes, a
-            new version is published and the previous version is archived — so the exact
-            text an agency accepted, and the date it accepted it, remains on record.
-            Members are notified when a new version requires acknowledgement.
-          </p>
-        </CardContent>
+      <Card className="mt-10 max-w-reading">
+        <h2 className="text-h3 font-semibold">Version control</h2>
+        <p className="mt-2 text-small text-muted-foreground">
+          KOBAEC never rewrites a published policy in place. When a policy changes, a new version is published and the previous version is archived — so the exact text an agency accepted, and the date it accepted it, remains on record.
+        </p>
       </Card>
-    </div>
+    </Container>
   );
 }
