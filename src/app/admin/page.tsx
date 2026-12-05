@@ -1,27 +1,30 @@
-import type { Metadata } from "next";
-import Link from "next/link";
 import {
+  AlertOctagon,
+  ArrowRight,
+  Ban,
   Building2,
+  CalendarClock,
+  CalendarDays,
   CheckCircle2,
   FileCheck2,
-  Ban,
-  CalendarClock,
-  AlertOctagon,
   ScrollText,
-  CalendarDays,
   Vote,
-  ArrowRight,
 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
 
-import { prisma } from "@/lib/prisma";
-import { requireStaff } from "@/lib/session";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import {
+  ActivityTimeline,
+  type TimelineItem,
+} from "@/components/shared/activity-timeline";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatsCard } from "@/components/shared/stats-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { ActivityTimeline, type TimelineItem } from "@/components/shared/activity-timeline";
-import { EmptyState } from "@/components/shared/empty-state";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { prisma } from "@/lib/prisma";
+import { requireStaff } from "@/lib/session";
 import { formatDate, relativeTime } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -47,13 +50,21 @@ export default async function AdminDashboardPage() {
     recentAudit,
     expiringSoon,
   ] = await Promise.all([
-    prisma.agency.count({ where: { deletedAt: null, membershipId: { not: null } } }),
+    prisma.agency.count({
+      where: { deletedAt: null, membershipId: { not: null } },
+    }),
     prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
     prisma.membershipApplication.count({
       where: {
         deletedAt: null,
         status: {
-          in: ["SUBMITTED", "UNDER_REVIEW", "DOCUMENTS_REQUIRED", "INTERVIEW_REQUIRED", "EXECUTIVE_REVIEW"],
+          in: [
+            "SUBMITTED",
+            "UNDER_REVIEW",
+            "DOCUMENTS_REQUIRED",
+            "INTERVIEW_REQUIRED",
+            "EXECUTIVE_REVIEW",
+          ],
         },
       },
     }),
@@ -66,10 +77,17 @@ export default async function AdminDashboardPage() {
       },
     }),
     prisma.complaint.count({
-      where: { deletedAt: null, status: { notIn: ["RESOLVED", "CLOSED", "DISMISSED"] } },
+      where: {
+        deletedAt: null,
+        status: { notIn: ["RESOLVED", "CLOSED", "DISMISSED"] },
+      },
     }),
     prisma.meeting.count({
-      where: { deletedAt: null, status: "SCHEDULED", scheduledAt: { gte: now } },
+      where: {
+        deletedAt: null,
+        status: "SCHEDULED",
+        scheduledAt: { gte: now },
+      },
     }),
     prisma.vote.count({ where: { deletedAt: null, status: "OPEN" } }),
     countAgenciesWithPendingPolicies(),
@@ -210,12 +228,17 @@ export default async function AdminDashboardPage() {
           icon={CalendarDays}
           href="/admin/meetings"
         />
-        <StatsCard label="Open votes" value={openVotes} icon={Vote} href="/admin/votes" />
+        <StatsCard
+          label="Open votes"
+          value={openVotes}
+          icon={Vote}
+          href="/admin/votes"
+        />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* Recent applications */}
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle>Recent applications</CardTitle>
             <Link
@@ -239,13 +262,17 @@ export default async function AdminDashboardPage() {
                   <li key={app.id}>
                     <Link
                       href={`/admin/applications/${app.id}`}
-                      className="flex items-center gap-3 py-3 first:pt-0 last:pb-0 hover:opacity-80"
+                      className="flex flex-wrap items-center gap-2 py-3 first:pt-0 last:pb-0 hover:opacity-80 sm:flex-nowrap sm:gap-3"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{app.agencyName}</p>
+                        <p className="truncate text-sm font-medium">
+                          {app.agencyName}
+                        </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          <span className="font-mono">{app.referenceNumber}</span> ·{" "}
-                          {app.city} · {relativeTime(app.submittedAt)}
+                          <span className="font-mono">
+                            {app.referenceNumber}
+                          </span>{" "}
+                          · {app.city} · {relativeTime(app.submittedAt)}
                         </p>
                       </div>
                       <StatusBadge status={app.status} />
@@ -258,7 +285,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Expiring memberships */}
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Expiring soon</CardTitle>
           </CardHeader>
@@ -278,10 +305,18 @@ export default async function AdminDashboardPage() {
                       href={`/admin/members/${m.agency.id}`}
                       className="block hover:opacity-80"
                     >
-                      <p className="truncate text-sm font-medium">{m.agency.name}</p>
+                      <p className="truncate text-sm font-medium">
+                        {m.agency.name}
+                      </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        <span className="font-mono">{m.agency.membershipId}</span> ·
-                        expires {formatDate(m.expiryDate, { day: "numeric", month: "short" })}
+                        <span className="font-mono">
+                          {m.agency.membershipId}
+                        </span>{" "}
+                        · expires{" "}
+                        {formatDate(m.expiryDate, {
+                          day: "numeric",
+                          month: "short",
+                        })}
                       </p>
                     </Link>
                   </li>

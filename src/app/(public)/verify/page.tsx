@@ -215,8 +215,14 @@ function VerificationResult({
   const isSuspended = result.status === "SUSPENDED";
   const isTerminated = result.status === "TERMINATED";
   const goodStanding = result.standingStatus === "GOOD_STANDING";
+  const isVerifiedMember = isActive && goodStanding;
 
-  const tone = isTerminated || isSuspended ? "danger" : isActive ? "success" : "warning";
+  const tone =
+    isTerminated || isSuspended
+      ? "danger"
+      : isVerifiedMember
+        ? "success"
+        : "warning";
 
   const toneClasses = {
     success: "border-success/40",
@@ -242,7 +248,11 @@ function VerificationResult({
 
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              {isActive ? "Verified member" : "Membership found — restricted status"}
+              {isVerifiedMember
+                ? "Verified member"
+                : isActive
+                  ? "Active membership — standing under review"
+                  : "Membership found — restricted status"}
             </p>
             <h2 className="mt-0.5 text-xl font-semibold">{result.name}</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">{result.city}, Bangladesh</p>

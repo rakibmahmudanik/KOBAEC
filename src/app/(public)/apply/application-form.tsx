@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 import {
@@ -24,11 +24,20 @@ import { SignaturePad } from "@/components/shared/signature-pad";
 
 const initialState: ActionState = { ok: false };
 
+const MAX_SUBMISSION_BYTES = 4 * 1024 * 1024;
+
+function formatBytesSummary(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${bytes} B`;
+}
+
 /**
  * Field labels for the top validation error summary.
  * Links jump straight to the failing control so the applicant lands ready to edit.
  */
 const FIELD_LABELS: Record<string, string> = {
+  attachments: "Uploaded documents & signature",
   agencyName: "Agency trading name",
   legalName: "Registered legal name",
   yearEstablished: "Year established",
@@ -79,8 +88,48 @@ export function ApplicationForm({
 }) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
   const [todayIso, setTodayIso] = useState("");
+  const [fileBytesMap, setFileBytesMap] = useState<Record<string, number>>({});
+  const [signatureBytes, setSignatureBytes] = useState(0);
+  const [clientSizeError, setClientSizeError] = useState<string | null>(null);
   const err = state.errors ?? {};
   const paymentConfigured = Boolean(paymentInstructions?.trim());
+
+  const totalFileBytes = Object.values(fileBytesMap).reduce((sum, n) => sum + n, 0);
+  const totalPayloadBytes = totalFileBytes + signatureBytes;
+  const payloadOverLimit = totalPayloadBytes > MAX_SUBMISSION_BYTES;
+
+  const updateFieldBytes = (field: string, files: File[]) => {
+    const bytes = files.reduce((sum, file) => sum + file.size, 0);
+    setFileBytesMap((prev) => ({ ...prev, [field]: bytes }));
+    setClientSizeError(null);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // Recompute exact byte sizes directly from DOM inputs at submit time so the
+    // combined payload check cannot drift out of sync with browser state.
+    const form = event.currentTarget;
+    const fileInputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="file"]'));
+    const domFileBytes = fileInputs.reduce(
+      (sum, input) =>
+        sum + Array.from(input.files ?? []).reduce((inner, f) => inner + f.size, 0),
+      0,
+    );
+    const sigInput = form.querySelector<HTMLInputElement>('input[name="signature"]');
+    const domSigBytes = sigInput?.value ? new Blob([sigInput.value]).size : 0;
+    const domTotal = domFileBytes + domSigBytes;
+
+    if (domTotal > MAX_SUBMISSION_BYTES) {
+      event.preventDefault();
+      const msg = `Combined size of all uploaded documents (${formatBytesSummary(domFileBytes)}) and your signature (${formatBytesSummary(domSigBytes)}) is ${formatBytesSummary(domTotal)}, which exceeds the 4.00 MB submission limit. Please use smaller files or fewer attachments before submitting.`;
+      setClientSizeError(msg);
+      document
+        .getElementById("attachments")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    setClientSizeError(null);
+  };
 
   useEffect(() => {
     setTodayIso(new Date().toISOString().slice(0, 10));
@@ -92,13 +141,20 @@ export function ApplicationForm({
     maximumFractionDigits: 0,
   }).format(fee);
 
-  return (
-    <form action={formAction} className="min-w-0 space-y-6" noValidate>
-      {state.message && !state.ok && (
-        <FormAlert tone="danger" title="Application not submitted">
-          <p className="mt-1">{state.message}</p>
+  const topErrorMessage = clientSizeError ?? (!state.ok ? state.message : undefined);
 
-          {Object.keys(err).length > 0 && (
+  return (
+    <form
+      action={formAction}
+      onSubmit={handleSubmit}
+      className="min-w-0 space-y-6"
+      noValidate
+    >
+      {topErrorMessage && (
+        <FormAlert tone="danger" title="Application not submitted">
+          <p className="mt-1">{topErrorMessage}</p>
+
+          {!clientSizeError && Object.keys(err).length > 0 && (
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {Object.entries(err).map(([field, messages]) => (
                 <li key={field}>
@@ -315,7 +371,7 @@ export function ApplicationForm({
         title="Supporting documents"
         description="PDF, JPG or PNG. All attached files in one submission must stay within 4 MB total. Documents are stored privately and visible only to the KOBAEC review team."
       >
-        <div className="space-y-5 sm:col-span-2">
+        <div id="attachments" className="space-y-5 sm:col-span-2">
           <FileUpload
             name="doc_trade_license"
             label="Trade licence"
@@ -323,6 +379,7 @@ export function ApplicationForm({
             maxMb={4}
             required
             error={err.doc_trade_license?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_trade_license", files)}
           />
           <FileUpload
             name="doc_owner_nid"
@@ -331,24 +388,31 @@ export function ApplicationForm({
             maxMb={4}
             required
             error={err.doc_owner_nid?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_owner_nid", files)}
           />
           <FileUpload
             name="doc_tin"
             label="TIN certificate"
             hint="Optional · PDF, JPG or PNG"
             maxMb={4}
+            error={err.doc_tin?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_tin", files)}
           />
           <FileUpload
             name="doc_company_reg"
             label="Company registration"
             hint="Optional · RJSC incorporation certificate"
             maxMb={4}
+            error={err.doc_company_reg?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_company_reg", files)}
           />
           <FileUpload
             name="doc_owner_passport"
             label="Owner passport"
             hint="Optional · PDF, JPG or PNG"
             maxMb={4}
+            error={err.doc_owner_passport?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_owner_passport", files)}
           />
           <FileUpload
             name="doc_office_photo"
@@ -356,6 +420,8 @@ export function ApplicationForm({
             hint="Optional · exterior signage and interior"
             maxMb={4}
             multiple
+            error={err.doc_office_photo?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_office_photo", files)}
           />
         </div>
       </FormSection>
@@ -445,6 +511,7 @@ export function ApplicationForm({
             maxMb={4}
             required
             error={err.doc_payment_receipt?.[0]}
+            onFilesChange={(files) => updateFieldBytes("doc_payment_receipt", files)}
           />
         </div>
       </FormSection>
@@ -530,6 +597,10 @@ export function ApplicationForm({
             required
             error={err.signature}
             hint="Draw your signature with a finger on a phone or tablet, or with the mouse or trackpad on a computer."
+            onSignatureChange={(dataUrl) => {
+              setSignatureBytes(dataUrl ? new Blob([dataUrl]).size : 0);
+              setClientSizeError(null);
+            }}
           />
         </div>
       </FormSection>
@@ -576,6 +647,25 @@ export function ApplicationForm({
           </p>
         )}
       </FormSection>
+
+      <div
+        role={payloadOverLimit || clientSizeError ? "alert" : "status"}
+        className={`rounded-ds-control border p-3.5 text-sm ${
+          payloadOverLimit || clientSizeError
+            ? "border-destructive bg-ds-danger-soft text-ds-danger-ink"
+            : "border-border bg-muted/40 text-muted-foreground"
+        }`}
+      >
+        <p className="font-medium">
+          Combined files &amp; signature size: {formatBytesSummary(totalPayloadBytes)} / 4.00 MB limit
+        </p>
+        {(payloadOverLimit || clientSizeError) && (
+          <p className="mt-1">
+            {clientSizeError ??
+              "Combined file and signature size exceeds 4.00 MB. Please upload smaller files or remove optional attachments."}
+          </p>
+        )}
+      </div>
 
       <FormActions note="You will receive a reference number by email immediately after submitting.">
         <SubmitButton

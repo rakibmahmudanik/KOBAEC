@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
@@ -33,10 +35,20 @@ const positionSchema = z.object({
     "EXECUTIVE_MEMBER",
   ]),
   title: z.string().trim().optional(),
-  termStart: z.coerce.date(),
+  termStart: z.coerce.date({
+    errorMap: () => ({ message: "Choose a valid term start date" }),
+  }),
   termEnd: z.preprocess(blankToUndefined, z.coerce.date().optional()),
   displayOrder: z.coerce.number().int().min(0).default(0),
   bio: z.string().trim().optional(),
+  photoUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || v.startsWith("/") || /^https?:\/\//i.test(v),
+      "Enter a relative path (e.g. /committee/member.webp) or https:// URL",
+    )
+    .optional(),
   publicEmail: z
     .string()
     .trim()
@@ -45,6 +57,40 @@ const positionSchema = z.object({
     .or(z.literal("")),
   publicPhone: z.string().trim().optional(),
 });
+
+const COMMITTEE_PHOTO_MIME: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+const MAX_COMMITTEE_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB
+
+async function saveCommitteePhotoFile(
+  file: File,
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (file.size > MAX_COMMITTEE_PHOTO_BYTES) {
+    return { ok: false, error: "Portrait photo must be 2 MB or smaller." };
+  }
+  const ext = COMMITTEE_PHOTO_MIME[file.type];
+  if (!ext) {
+    return { ok: false, error: "Portrait photo must be JPG, PNG, or WebP." };
+  }
+  try {
+    const dir = path.join(process.cwd(), "public", "uploads", "committee");
+    await mkdir(dir, { recursive: true });
+    const filename = `${Date.now()}-${randomUUID()}${ext}`;
+    const bytes = Buffer.from(await file.arrayBuffer());
+    await writeFile(path.join(dir, filename), bytes);
+    return { ok: true, url: `/uploads/committee/${filename}` };
+  } catch (error) {
+    console.error("[executive] failed to write committee portrait", error);
+    return {
+      ok: false,
+      error:
+        "Could not store uploaded photo on this server filesystem. Enter a public image path or URL instead.",
+    };
+  }
+}
 
 /**
  * Creates or updates a committee seat.
@@ -77,7 +123,25 @@ export async function saveExecutivePosition(
   const data = parsed.data;
 
   if (data.termEnd && data.termEnd <= data.termStart) {
-    return { ok: false, errors: { termEnd: ["Term end must be after term start"] } };
+    return {
+      ok: false,
+      message: "Term end must be after term start.",
+      errors: { termEnd: ["Term end must be after term start"] },
+    };
+  }
+
+  let resolvedPhotoUrl = data.photoUrl || undefined;
+  const photoFile = formData.get("photoFile");
+  if (photoFile instanceof File && photoFile.size > 0) {
+    const uploaded = await saveCommitteePhotoFile(photoFile);
+    if (!uploaded.ok) {
+      return {
+        ok: false,
+        message: uploaded.error,
+        errors: { photoFile: [uploaded.error] },
+      };
+    }
+    resolvedPhotoUrl = uploaded.url;
   }
 
   // A committee can be built from nothing — the first officers will not have
@@ -92,10 +156,18 @@ export async function saveExecutivePosition(
     const email = data.newEmail ?? "";
 
     if (name.length < 2) {
-      return { ok: false, errors: { newName: ["Enter the officer's full name"] } };
+      return {
+        ok: false,
+        message: "Enter the officer's full name.",
+        errors: { newName: ["Enter the officer's full name"] },
+      };
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      return { ok: false, errors: { newEmail: ["Enter a valid email address"] } };
+      return {
+        ok: false,
+        message: "Enter a valid email address for the new officer.",
+        errors: { newEmail: ["Enter a valid email address"] },
+      };
     }
 
     const clash = await prisma.user.findUnique({
@@ -103,37 +175,46 @@ export async function saveExecutivePosition(
       select: { id: true, name: true, systemRole: true },
     });
     if (clash) {
+      const msg = `${clash.name} already has an account with this email. Choose "An existing account" and pick them from the list instead.`;
       return {
         ok: false,
+        message: msg,
         errors: {
-          newEmail: [
-            `${clash.name} already has an account with this email. Choose "An existing account" and pick them from the list instead.`,
-          ],
+          newEmail: [msg],
         },
       };
     }
 
     const token = randomBytes(32).toString("hex");
-    const created = await prisma.$transaction(async (tx) => {
-      const account = await tx.user.create({
-        data: {
-          name,
-          email,
-          phone: data.newPhone || null,
-          systemRole: "EXECUTIVE",
-          status: "PENDING_VERIFICATION",
-        },
+    let created: { id: string };
+    try {
+      created = await prisma.$transaction(async (tx) => {
+        const account = await tx.user.create({
+          data: {
+            name,
+            email,
+            phone: data.newPhone || null,
+            systemRole: "EXECUTIVE",
+            status: "PENDING_VERIFICATION",
+          },
+        });
+        await tx.verificationToken.create({
+          data: {
+            identifier: email,
+            token,
+            purpose: "PASSWORD_RESET",
+            expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          },
+        });
+        return account;
       });
-      await tx.verificationToken.create({
-        data: {
-          identifier: email,
-          token,
-          purpose: "PASSWORD_RESET",
-          expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        },
-      });
-      return account;
-    });
+    } catch (error) {
+      console.error("[executive] failed to create executive user", error);
+      return {
+        ok: false,
+        message: "Could not create the officer account. Please check the details and try again.",
+      };
+    }
 
     await writeAudit({
       userId: actor.id,
@@ -149,7 +230,11 @@ export async function saveExecutivePosition(
   }
 
   if (!userId) {
-    return { ok: false, errors: { userId: ["Choose the person holding this seat"] } };
+    return {
+      ok: false,
+      message: "Choose the person holding this seat.",
+      errors: { userId: ["Choose the person holding this seat"] },
+    };
   }
 
   const user = await prisma.user.findFirst({
@@ -161,12 +246,13 @@ export async function saveExecutivePosition(
   // Agency owners cannot sit on the committee while representing a member —
   // the conflict of interest is the whole reason the committee exists.
   if (user.systemRole === "AGENCY_OWNER" || user.systemRole === "AGENCY_STAFF") {
+    const msg =
+      "This account belongs to a member agency. Committee seats are held by KOBAEC officers, not agency staff.";
     return {
       ok: false,
+      message: msg,
       errors: {
-        userId: [
-          "This account belongs to a member agency. Committee seats are held by KOBAEC officers, not agency staff.",
-        ],
+        userId: [msg],
       },
     };
   }
@@ -179,6 +265,11 @@ export async function saveExecutivePosition(
     termEnd: data.termEnd ?? null,
     displayOrder: data.displayOrder,
     bio: data.bio || null,
+    ...(resolvedPhotoUrl !== undefined
+      ? { photoUrl: resolvedPhotoUrl }
+      : positionId && data.photoUrl === ""
+        ? { photoUrl: null }
+        : {}),
     publicEmail: data.publicEmail || null,
     publicPhone: data.publicPhone || null,
     isActive: !data.termEnd || data.termEnd > new Date(),
@@ -191,7 +282,12 @@ export async function saveExecutivePosition(
     });
     if (!existing) return { ok: false, message: "Committee seat not found." };
 
-    await prisma.executivePosition.update({ where: { id: positionId }, data: payload });
+    try {
+      await prisma.executivePosition.update({ where: { id: positionId }, data: payload });
+    } catch (error) {
+      console.error("[executive] failed to update committee seat", error);
+      return { ok: false, message: "Could not save changes to this committee seat." };
+    }
 
     await writeAudit({
       userId: actor.id,
@@ -202,7 +298,13 @@ export async function saveExecutivePosition(
       description: `${actor.name} updated the ${data.position.replace(/_/g, " ").toLowerCase()} seat held by ${user.name}`,
     });
   } else {
-    const created = await prisma.executivePosition.create({ data: payload });
+    let created: { id: string };
+    try {
+      created = await prisma.executivePosition.create({ data: payload });
+    } catch (error) {
+      console.error("[executive] failed to create committee seat", error);
+      return { ok: false, message: "Could not appoint this committee seat." };
+    }
 
     // Grant the role the seat requires.
     if (user.systemRole !== "EXECUTIVE" && user.systemRole !== "SUPER_ADMIN") {
@@ -326,6 +428,7 @@ export async function endExecutiveTerm(
 
   revalidatePath("/admin/executive");
   revalidatePath("/executive-committee");
+  revalidatePath("/");
 
   return { ok: true, message: `${position.user.name}'s term ended.` };
 }

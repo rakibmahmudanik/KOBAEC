@@ -27,6 +27,7 @@ export function SignaturePad({
   error,
   hint,
   onSignedChange,
+  onSignatureChange,
 }: {
   name: string;
   label?: string;
@@ -34,6 +35,7 @@ export function SignaturePad({
   error?: string | string[];
   hint?: string;
   onSignedChange?: (signed: boolean) => void;
+  onSignatureChange?: (dataUrl: string) => void;
 }) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -115,9 +117,11 @@ export function SignaturePad({
     const canvas = canvasRef.current;
     if (!canvas || !inputRef.current) return;
 
-    inputRef.current.value = canvas.toDataURL("image/png");
+    const dataUrl = canvas.toDataURL("image/png");
+    inputRef.current.value = dataUrl;
     setHasMark(true);
     onSignedChange?.(true);
+    onSignatureChange?.(dataUrl);
   }
 
   function clear() {
@@ -129,6 +133,7 @@ export function SignaturePad({
     if (inputRef.current) inputRef.current.value = "";
     setHasMark(false);
     onSignedChange?.(false);
+    onSignatureChange?.("");
   }
 
   return (

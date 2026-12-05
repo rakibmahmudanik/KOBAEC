@@ -7,7 +7,7 @@ import type { DocumentType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { membershipApplicationSchema, fieldErrors } from "@/lib/validations";
 import { generateApplicationReference } from "@/lib/identifiers";
-import { uploadFile } from "@/lib/storage";
+import { uploadFile, validateFile } from "@/lib/storage";
 import { sendEmail, emailTemplates } from "@/lib/email";
 import { checkRateLimit, peekRateLimit, consumeRateLimit } from "@/lib/rate-limit";
 import { getRequestMeta } from "@/lib/session";
@@ -32,6 +32,14 @@ const DOCUMENT_SLOTS: { field: string; type: DocumentType; label: string; requir
   { field: "doc_office_photo", type: "OFFICE_PHOTO", label: "Office photographs", required: false },
   { field: "doc_payment_receipt", type: "PAYMENT_RECEIPT", label: "Membership fee payment receipt", required: true },
 ];
+
+/** Matches `serverActions.bodySizeLimit: "4mb"` in next.config.ts. */
+const MAX_APPLICATION_TOTAL_BYTES = 4 * 1024 * 1024;
+
+function formatPayloadSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
 
 /**
  * Public membership application intake.
@@ -162,19 +170,51 @@ export async function submitMembershipApplication(
     select: { id: true, version: true },
   });
 
-  // Validate required documents before creating anything.
+  // Validate required documents, file types, and combined attachment + signature size
+  // before inserting the application row.
   const uploads: { type: DocumentType; file: File; required: boolean }[] = [];
+  let totalFileBytes = 0;
+
   for (const slot of DOCUMENT_SLOTS) {
-    const file = formData.get(slot.field);
-    if (file instanceof File && file.size > 0) {
-      uploads.push({ type: slot.type, file, required: slot.required });
-    } else if (slot.required) {
-      return {
-        ok: false,
-        message: `${slot.label} is required.`,
-        errors: { [slot.field]: [`${slot.label} is required`] },
-      };
+    const entries = formData
+      .getAll(slot.field)
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+
+    if (entries.length === 0) {
+      if (slot.required) {
+        return {
+          ok: false,
+          message: `${slot.label} is required.`,
+          errors: { [slot.field]: [`${slot.label} is required`] },
+        };
+      }
+      continue;
     }
+
+    for (const file of entries) {
+      const check = validateFile({ name: file.name, size: file.size, type: file.type });
+      if (!check.valid) {
+        const msg = check.error ?? `${slot.label} is invalid.`;
+        return {
+          ok: false,
+          message: `${slot.label}: ${msg}`,
+          errors: { [slot.field]: [msg] },
+        };
+      }
+      totalFileBytes += file.size;
+      uploads.push({ type: slot.type, file, required: slot.required });
+    }
+  }
+
+  const signaturePayloadBytes = Buffer.byteLength(signature.dataUrl, "utf8");
+  const totalSubmissionBytes = totalFileBytes + signaturePayloadBytes;
+  if (totalSubmissionBytes > MAX_APPLICATION_TOTAL_BYTES) {
+    const msg = `Combined size of all uploaded documents (${formatPayloadSize(totalFileBytes)}) and your signature (${formatPayloadSize(signaturePayloadBytes)}) is ${formatPayloadSize(totalSubmissionBytes)}, which exceeds the 4.00 MB submission limit. Please use smaller files or fewer attachments and try again.`;
+    return {
+      ok: false,
+      message: msg,
+      errors: { attachments: [msg] },
+    };
   }
 
   const referenceNumber = await generateApplicationReference();

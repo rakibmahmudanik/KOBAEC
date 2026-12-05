@@ -61,7 +61,7 @@ export default async function PortalLayout({
   const terminated = user.agency.status === "TERMINATED";
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background lg:flex-row">
       <Sidebar
         sections={filterNav(PORTAL_NAV, user.permissions as Set<string>)}
         subtitle="Member portal"

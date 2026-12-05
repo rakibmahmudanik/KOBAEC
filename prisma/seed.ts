@@ -139,10 +139,41 @@ async function seedSuperAdmin() {
 }
 
 const EXECUTIVES = [
-  { position: "PRESIDENT" as const, name: "Md. Rafiqul Islam", email: "president@kobaec.org", order: 1 },
-  { position: "VICE_PRESIDENT" as const, name: "Farhana Akter", email: "vp@kobaec.org", order: 2 },
-  { position: "GENERAL_SECRETARY" as const, name: "Shahriar Kabir", email: "secretary@kobaec.org", order: 3 },
-  { position: "TREASURER" as const, name: "Nusrat Jahan", email: "treasurer@kobaec.org", order: 4 },
+  {
+    position: "PRESIDENT" as const,
+    name: "Md. Rafiqul Islam",
+    email: "president@kobaec.org",
+    photoUrl: "/committee/president.webp",
+    order: 1,
+  },
+  {
+    position: "VICE_PRESIDENT" as const,
+    name: "Kamrul Islam",
+    email: "vp@kobaec.org",
+    photoUrl: "/committee/vice-president.webp",
+    order: 2,
+  },
+  {
+    position: "GENERAL_SECRETARY" as const,
+    name: "Shahriar Kabir",
+    email: "secretary@kobaec.org",
+    photoUrl: "/committee/general-secretary.webp",
+    order: 3,
+  },
+  {
+    position: "JOINT_SECRETARY" as const,
+    name: "Tanvir Ahmed",
+    email: "joint-secretary@kobaec.org",
+    photoUrl: "/committee/joint-secretary.webp",
+    order: 4,
+  },
+  {
+    position: "TREASURER" as const,
+    name: "Mahmudul Hasan",
+    email: "treasurer@kobaec.org",
+    photoUrl: "/committee/treasurer.webp",
+    order: 5,
+  },
 ];
 
 async function seedExecutiveCommittee() {
@@ -175,7 +206,13 @@ async function seedExecutiveCommittee() {
           termStart,
           isActive: true,
           displayOrder: exec.order,
+          photoUrl: exec.photoUrl,
         },
+      });
+    } else if (!existing.photoUrl) {
+      await prisma.executivePosition.update({
+        where: { id: existing.id },
+        data: { photoUrl: exec.photoUrl },
       });
     }
   }

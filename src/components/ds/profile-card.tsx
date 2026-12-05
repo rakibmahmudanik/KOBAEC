@@ -71,6 +71,9 @@ export function ProfileCard({
       <div
         className={cn(
           "relative isolate flex aspect-[3/4.7] flex-col justify-end overflow-hidden rounded-ds-photo bg-muted",
+          fit === "cover" &&
+            image &&
+            "bg-[radial-gradient(circle_at_50%_24%,oklch(0.96_0.008_250),oklch(0.86_0.016_250)_78%)] dark:bg-[radial-gradient(circle_at_50%_24%,oklch(0.32_0.025_250),oklch(0.20_0.02_250)_80%)]",
           focal &&
             "bg-[radial-gradient(ellipse_at_top,oklch(0.52_0.11_250_/_0.14),transparent_65%)]",
         )}

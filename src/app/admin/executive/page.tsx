@@ -53,6 +53,7 @@ export default async function ExecutiveAdminPage() {
     termEnd: p.termEnd ? p.termEnd.toISOString().slice(0, 10) : null,
     displayOrder: p.displayOrder,
     bio: p.bio,
+    photoUrl: p.photoUrl,
     publicEmail: p.publicEmail,
     publicPhone: p.publicPhone,
   }));

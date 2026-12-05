@@ -38,6 +38,7 @@ export type Seat = {
   termEnd: string | null;
   displayOrder: number;
   bio: string | null;
+  photoUrl: string | null;
   publicEmail: string | null;
   publicPhone: string | null;
 };
@@ -57,25 +58,38 @@ export function CommitteeManager({
   // An empty committee has nothing to look at, so open straight on the form
   // rather than making the first appointment start with a hunt for a button.
   const [adding, setAdding] = useState(seats.length === 0);
-  // Building a committee from nothing means the officers do not have accounts
-  // yet — the only eligible pick would be the operator's own login, which is
-  // rarely who they mean. So start on "new person" until a committee exists.
-  const [personMode, setPersonMode] = useState(
-    seats.length === 0 || officers.length === 0 ? "new" : "existing",
-  );
+  // Default to "new" when creating an appointment if all eligible officers
+  // already occupy seats or none exist, so admins can add new people in one step.
+  const activeUserIds = new Set(seats.map((s) => s.userId));
+  const hasAvailableOfficer = officers.some((o) => !activeUserIds.has(o.id));
+  const defaultPersonMode =
+    seats.length === 0 || officers.length === 0 || !hasAvailableOfficer
+      ? "new"
+      : "existing";
+  const [personMode, setPersonMode] = useState(defaultPersonMode);
+  const [todayIso, setTodayIso] = useState("");
 
   useEffect(() => {
-    for (const state of [saveState, endState]) {
-      if (state.message) {
-        if (state.ok) toast.success(state.message);
-        else toast.error(state.message);
-      }
+    setTodayIso(new Date().toISOString().slice(0, 10));
+  }, []);
+
+  useEffect(() => {
+    if (saveState.message) {
+      if (saveState.ok) toast.success(saveState.message);
+      else toast.error(saveState.message);
     }
     if (saveState.ok) {
       setEditing(null);
       setAdding(false);
     }
-  }, [saveState, endState]);
+  }, [saveState]);
+
+  useEffect(() => {
+    if (endState.message) {
+      if (endState.ok) toast.success(endState.message);
+      else toast.error(endState.message);
+    }
+  }, [endState]);
 
   const showForm = adding || editing !== null;
   const err = saveState.errors ?? {};
@@ -84,7 +98,13 @@ export function CommitteeManager({
     <div className="space-y-6">
       {!showForm && (
         <div className="flex justify-end">
-          <Button onClick={() => setAdding(true)}>
+          <Button
+            onClick={() => {
+              setEditing(null);
+              setPersonMode(defaultPersonMode);
+              setAdding(true);
+            }}
+          >
             <Plus className="size-4" />
             Appoint a committee member
           </Button>
@@ -106,7 +126,12 @@ export function CommitteeManager({
               </Alert>
             )}
 
-            <form action={saveAction} className="space-y-4" noValidate>
+            <form
+              key={editing ? `edit-${editing.id}` : "new-seat"}
+              action={saveAction}
+              className="space-y-4"
+              noValidate
+            >
               {editing && <input type="hidden" name="positionId" value={editing.id} />}
 
               {!editing && (
@@ -244,7 +269,7 @@ export function CommitteeManager({
                     name="termStart"
                     type="date"
                     required
-                    defaultValue={editing?.termStart ?? ""}
+                    defaultValue={editing?.termStart ?? todayIso}
                   />
                 </Field>
 
@@ -276,6 +301,33 @@ export function CommitteeManager({
                     id="publicPhone"
                     name="publicPhone"
                     defaultValue={editing?.publicPhone ?? ""}
+                  />
+                </Field>
+                <Field
+                  label="Upload portrait photo"
+                  htmlFor="photoFile"
+                  error={err.photoFile}
+                  hint="Optional — JPG, PNG, or WebP portrait up to 2 MB."
+                >
+                  <Input
+                    id="photoFile"
+                    name="photoFile"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                  />
+                </Field>
+
+                <Field
+                  label="Or portrait image path / URL"
+                  htmlFor="photoUrl"
+                  error={err.photoUrl}
+                  hint="Optional — e.g. /committee/member.webp or https://..."
+                >
+                  <Input
+                    id="photoUrl"
+                    name="photoUrl"
+                    placeholder="/committee/member.webp"
+                    defaultValue={editing?.photoUrl ?? ""}
                   />
                 </Field>
               </div>

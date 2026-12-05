@@ -4,8 +4,9 @@ import { cn } from "./cn";
 import { UploadIcon } from "./icons";
 
 /** Keeps a native file input, so existing Server Actions receive the same field name. */
-export function FileUpload({ label, name, hint, required, multiple, accept = ".pdf,.jpg,.jpeg,.png", maxMb, error }: {
+export function FileUpload({ label, name, hint, required, multiple, accept = ".pdf,.jpg,.jpeg,.png", maxMb, error, onFilesChange }: {
   label: string; name: string; hint?: string; required?: boolean; multiple?: boolean; accept?: string; maxMb: number; error?: string;
+  onFilesChange?: (files: File[]) => void;
 }) {
   const id = useId();
   const [files, setFiles] = useState<string[]>([]);
@@ -22,9 +23,10 @@ export function FileUpload({ label, name, hint, required, multiple, accept = ".p
           onChange={(e) => {
             const list = Array.from(e.target.files ?? []);
             const big = list.find((f) => f.size > maxMb * 1024 * 1024);
-            setTooBig(big ? `${big.name} is larger than ${maxMb} MB.` : undefined);
+            setTooBig(big ? `${big.name} exceeds the ${maxMb} MB single-file limit.` : undefined);
             e.target.setCustomValidity(big ? `File must be ${maxMb} MB or smaller.` : "");
             setFiles(list.map((f) => f.name));
+            onFilesChange?.(list);
           }} />
       </label>
       {message && <p role="alert" className="text-sm text-ds-danger-ink">{message}</p>}
