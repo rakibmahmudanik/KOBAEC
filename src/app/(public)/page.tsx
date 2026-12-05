@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import {
   ShieldCheck,
   ScrollText,
@@ -10,10 +11,10 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { ButtonLink, CardGrid, MemberCard, ProfileCard } from "@/components/ds";
+import { AgencyCard, ButtonLink, CardGrid, ProfileCard } from "@/components/ds";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { StatusBadge, getStatusPresentation } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { isPublicImageUrl } from "@/lib/public-media";
@@ -32,96 +33,128 @@ export const metadata = pageMetadata({
 // Homepage figures change when membership changes, not per request.
 export const revalidate = 300;
 
+const getHomePageData = unstable_cache(
+  async () => {
+    const [
+      org,
+      totalMembers,
+      activeMembers,
+      cities,
+      latestMembers,
+      latestNews,
+      publicPolicies,
+      executives,
+    ] = await Promise.all([
+      getOrgProfile(),
+      prisma.agency.count({ where: { deletedAt: null, membershipId: { not: null } } }),
+      prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
+      prisma.agency.findMany({
+        where: { deletedAt: null, status: "ACTIVE" },
+        select: { city: true },
+        distinct: ["city"],
+      }),
+      prisma.agency.findMany({
+        where: {
+          deletedAt: null,
+          status: "ACTIVE",
+          isPubliclyListed: true,
+        },
+        orderBy: { memberSince: "desc" },
+        take: 6,
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          city: true,
+          membershipId: true,
+          status: true,
+          standingStatus: true,
+          memberSince: true,
+          logoUrl: true,
+        },
+      }),
+      prisma.announcement.findMany({
+        where: {
+          deletedAt: null,
+          isPublic: true,
+          publishedAt: { not: null, lte: new Date() },
+        },
+        orderBy: { publishedAt: "desc" },
+        take: 3,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          summary: true,
+          category: true,
+          priority: true,
+          publishedAt: true,
+        },
+      }),
+      prisma.policy.findMany({
+        where: {
+          deletedAt: null,
+          isPublic: true,
+          versions: { some: { status: "PUBLISHED" } },
+        },
+        orderBy: { displayOrder: "asc" },
+        take: 6,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          category: true,
+          summary: true,
+        },
+      }),
+      prisma.executivePosition.findMany({
+        where: { isActive: true, deletedAt: null },
+        orderBy: { displayOrder: "asc" },
+        take: 4,
+        select: {
+          id: true,
+          position: true,
+          title: true,
+          photoUrl: true,
+          user: { select: { name: true } },
+        },
+      }),
+    ]);
+
+    return {
+      org,
+      totalMembers,
+      activeMembers,
+      citiesCount: cities.length,
+      latestMembers,
+      latestNews,
+      publicPolicies,
+      executives,
+    };
+  },
+  ["home-page-data"],
+  {
+    revalidate: 300,
+    tags: ["settings", "members", "announcements", "policies", "executive"],
+  },
+);
+
 export default async function HomePage() {
-  const [
+  const {
     org,
     totalMembers,
     activeMembers,
-    cities,
+    citiesCount,
     latestMembers,
     latestNews,
     publicPolicies,
     executives,
-  ] = await Promise.all([
-    getOrgProfile(),
-    prisma.agency.count({ where: { deletedAt: null, membershipId: { not: null } } }),
-    prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
-    prisma.agency.findMany({
-      where: { deletedAt: null, status: "ACTIVE" },
-      select: { city: true },
-      distinct: ["city"],
-    }),
-    prisma.agency.findMany({
-      where: {
-        deletedAt: null,
-        status: "ACTIVE",
-        isPubliclyListed: true,
-      },
-      orderBy: { memberSince: "desc" },
-      take: 6,
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        city: true,
-        membershipId: true,
-        standingStatus: true,
-        memberSince: true,
-        logoUrl: true,
-      },
-    }),
-    prisma.announcement.findMany({
-      where: {
-        deletedAt: null,
-        isPublic: true,
-        publishedAt: { not: null, lte: new Date() },
-      },
-      orderBy: { publishedAt: "desc" },
-      take: 3,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        summary: true,
-        category: true,
-        priority: true,
-        publishedAt: true,
-      },
-    }),
-    prisma.policy.findMany({
-      where: {
-        deletedAt: null,
-        isPublic: true,
-        versions: { some: { status: "PUBLISHED" } },
-      },
-      orderBy: { displayOrder: "asc" },
-      take: 6,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        category: true,
-        summary: true,
-      },
-    }),
-    prisma.executivePosition.findMany({
-      where: { isActive: true, deletedAt: null },
-      orderBy: { displayOrder: "asc" },
-      take: 4,
-      select: {
-        id: true,
-        position: true,
-        title: true,
-        photoUrl: true,
-        user: { select: { name: true } },
-      },
-    }),
-  ]);
+  } = await getHomePageData();
 
   const heroStats = [
     { label: "Member agencies", value: totalMembers },
     { label: "Active members", value: activeMembers },
-    { label: "Cities covered", value: cities.length },
+    { label: "Cities covered", value: citiesCount },
     { label: "Published policies", value: publicPolicies.length },
   ].filter((stat) => stat.value > 0);
 
@@ -140,8 +173,8 @@ export default async function HomePage() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-          <div className="max-w-3xl">
+        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+          <div className="max-w-4xl">
             <Badge variant="outline" className="border-white/25 bg-white/10 text-white">
               <ShieldCheck className="size-3" aria-hidden="true" />
               Association of verified education consultancies
@@ -202,7 +235,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── Why KOBAEC exists ──────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <SectionHeading
           eyebrow="Why KOBAEC exists"
           title="Study-abroad decisions deserve accountable agencies"
@@ -230,7 +263,7 @@ export default async function HomePage() {
 
       {/* ── Member directory preview ───────────────────────────────────── */}
       <section className="border-y border-border bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <SectionHeading
             eyebrow="Member agencies"
             title="Verified members of KOBAEC"
@@ -252,30 +285,20 @@ export default async function HomePage() {
             <>
               <CardGrid min="18rem">
                 {latestMembers.map((agency) => (
-                  <MemberCard
+                  <AgencyCard
                     key={agency.id}
                     name={agency.name}
-                    href={`/members/${agency.slug}`}
                     city={agency.city}
-                    validUntil={
-                      agency.memberSince
-                        ? `Since ${agency.memberSince.getFullYear()}`
-                        : undefined
+                    membershipId={agency.membershipId ?? "—"}
+                    href={`/members/${agency.slug}`}
+                    status={getStatusPresentation(agency.status)}
+                    standing={getStatusPresentation(agency.standingStatus)}
+                    verified={
+                      agency.status === "ACTIVE" &&
+                      agency.standingStatus === "GOOD_STANDING"
                     }
-                    summary={
-                      agency.membershipId
-                        ? `Membership ID ${agency.membershipId}`
-                        : undefined
-                    }
-                    logo={isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined}
-                    active={agency.standingStatus === "GOOD_STANDING"}
-                    status={
-                      agency.standingStatus !== "GOOD_STANDING"
-                        ? {
-                            label: humanizeEnum(agency.standingStatus),
-                            tone: "warning",
-                          }
-                        : undefined
+                    logoSrc={
+                      isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
                     }
                   />
                 ))}
@@ -292,7 +315,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── News + policies ────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <div className="mb-5 flex items-end justify-between">
@@ -312,7 +335,7 @@ export default async function HomePage() {
                 {latestNews.map((item) => (
                   <li key={item.id}>
                     <Link href={`/news/${item.slug}`} className="group block">
-                      <Card className="transition-shadow group-hover:shadow-md">
+                      <Card className="transition-shadow group-hover:shadow-ds-lift">
                         <CardContent className="p-4">
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge status={item.priority} />
@@ -356,7 +379,7 @@ export default async function HomePage() {
                 {publicPolicies.map((policy) => (
                   <li key={policy.id}>
                     <Link href={`/policies/${policy.slug}`} className="group block h-full">
-                      <Card className="h-full transition-shadow group-hover:shadow-md">
+                      <Card className="h-full transition-shadow group-hover:shadow-ds-lift">
                         <CardContent className="p-4">
                           <Scale
                             className="mb-2 size-4 text-muted-foreground"
@@ -382,7 +405,7 @@ export default async function HomePage() {
       {/* ── Executive committee ────────────────────────────────────────── */}
       {executives.length > 0 && (
         <section className="border-y border-border bg-muted/40">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
             <SectionHeading
               eyebrow="Leadership"
               title="Executive committee"
@@ -421,9 +444,9 @@ export default async function HomePage() {
       )}
 
       {/* ── Membership CTA ─────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-        <Card className="overflow-hidden border-brand-200 dark:border-brand-800">
-          <div className="grid lg:grid-cols-5">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+          <div className="grid overflow-hidden rounded-ds-photo bg-muted lg:grid-cols-5">
             <div className="p-8 lg:col-span-3 lg:p-10">
               <h2 className="text-2xl font-semibold tracking-tight">
                 Apply for KOBAEC membership
@@ -460,7 +483,7 @@ export default async function HomePage() {
                 <ButtonLink href="/apply" variant="primary" icon="arrow">
                   Start an application
                 </ButtonLink>
-                <ButtonLink href="/policies" variant="secondary">
+                <ButtonLink href="/policies" variant="pill">
                   Read the standards first
                 </ButtonLink>
               </div>
@@ -490,7 +513,7 @@ export default async function HomePage() {
               </ul>
             </div>
           </div>
-        </Card>
+        </div>
       </section>
     </>
   );
@@ -515,15 +538,15 @@ function ValueCard({
   body: string;
 }) {
   return (
-    <Card className="h-full">
-      <CardContent className="p-6">
-        <span className="mb-4 inline-flex rounded-ds-control bg-brand-100 p-2.5 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+    <div className="flex h-full flex-col rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+      <div className="flex-1 rounded-ds-photo bg-muted p-6">
+        <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-card text-primary shadow-ds-card">
           <Icon className="size-5" aria-hidden="true" />
         </span>
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -540,7 +563,7 @@ function ApplyStep({
 }) {
   return (
     <li className="flex gap-3.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-ds-control bg-brand-100 text-sm font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card text-sm font-semibold text-primary shadow-ds-card">
         {n}
       </span>
       <div>

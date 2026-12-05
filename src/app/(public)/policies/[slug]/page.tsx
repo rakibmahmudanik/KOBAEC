@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 600;
 
-async function getPolicy(slug: string) {
+const getPolicy = cache(async (slug: string) => {
   return prisma.policy.findFirst({
     where: { slug, deletedAt: null, isPublic: true },
     select: {
@@ -42,7 +43,7 @@ async function getPolicy(slug: string) {
       },
     },
   });
-}
+});
 
 export async function generateMetadata({
   params,

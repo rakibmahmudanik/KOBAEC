@@ -166,7 +166,7 @@ export default async function AuditLogPage({
       </Alert>
 
       <FilterBar>
-        <SearchInput placeholder="Search events…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search events…" />
         <FilterSelect
           paramName="action"
           label="Action"

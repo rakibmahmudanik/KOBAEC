@@ -71,13 +71,26 @@ export async function getSetting<T>(
 export async function getSettings(
   keys: (SettingKey | string)[],
 ): Promise<Record<string, unknown>> {
+  const result: Record<string, unknown> = {};
+  const missingKeys: string[] = [];
+
+  for (const key of keys) {
+    if (cache.has(key)) {
+      result[key] = cache.get(key);
+    } else {
+      missingKeys.push(key);
+    }
+  }
+
+  if (missingKeys.length === 0) return result;
+
   const rows = await prisma.systemSetting.findMany({
-    where: { key: { in: keys as string[] } },
+    where: { key: { in: missingKeys } },
+    select: { key: true, value: true },
   });
   const map = new Map(rows.map((r) => [r.key, r.value]));
 
-  const result: Record<string, unknown> = {};
-  for (const key of keys) {
+  for (const key of missingKeys) {
     result[key] =
       map.get(key) ?? (SETTING_DEFAULTS as Record<string, unknown>)[key];
     cache.set(key, result[key]);

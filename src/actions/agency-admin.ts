@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
@@ -196,6 +196,7 @@ export async function updateAgencyDetails(
     });
   }
 
+  revalidateTag("members");
   revalidatePath(`/admin/members/${agencyId}`);
   revalidatePath("/admin/members");
   revalidatePath("/members");

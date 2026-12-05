@@ -35,6 +35,6 @@ export function Button({ variant, size, className, icon, children, type = "butto
   return <button type={type} className={buttonClass({ variant, size, className })} {...props}>{content({ icon, children })}</button>;
 }
 
-export function ButtonLink({ variant, size, className, icon, children, ...props }: ComponentProps<typeof Link> & ButtonStyle & Extra) {
-  return <Link className={buttonClass({ variant, size, className })} {...props}>{content({ icon, children })}</Link>;
+export function ButtonLink({ variant, size, className, icon, children, prefetch = false, ...props }: ComponentProps<typeof Link> & ButtonStyle & Extra) {
+  return <Link prefetch={prefetch} className={buttonClass({ variant, size, className })} {...props}>{content({ icon, children })}</Link>;
 }

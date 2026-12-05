@@ -70,7 +70,7 @@ export default async function NewsPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
       <SectionHeading
         eyebrow="News"
         title="Announcements and notices"
@@ -78,7 +78,7 @@ export default async function NewsPage({
       />
 
       <FilterBar>
-        <SearchInput placeholder="Search announcements…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search announcements…" />
         <FilterSelect
           paramName="category"
           label="Category"

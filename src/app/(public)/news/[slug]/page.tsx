@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ import { formatDate, humanizeEnum, formatBytes } from "@/lib/utils";
 
 export const revalidate = 300;
 
-async function getAnnouncement(slug: string) {
+const getAnnouncement = cache(async (slug: string) => {
   return prisma.announcement.findFirst({
     where: {
       slug,
@@ -36,7 +37,7 @@ async function getAnnouncement(slug: string) {
       },
     },
   });
-}
+});
 
 export async function generateMetadata({
   params,

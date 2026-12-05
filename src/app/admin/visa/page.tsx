@@ -91,7 +91,7 @@ export default async function AdminVisaPage({
       </div>
 
       <FilterBar>
-        <SearchInput placeholder="Search articles…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search articles…" />
         <FilterSelect
           paramName="category"
           label="Category"

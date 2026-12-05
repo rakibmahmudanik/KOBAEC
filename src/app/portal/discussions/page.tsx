@@ -132,7 +132,7 @@ export default async function DiscussionsPage({
       </div>
 
       <FilterBar>
-        <SearchInput placeholder="Search discussions…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search discussions…" />
         <FilterSelect
           paramName="category"
           label="Category"

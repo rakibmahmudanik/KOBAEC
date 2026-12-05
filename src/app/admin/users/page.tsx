@@ -177,7 +177,7 @@ export default async function UsersPage({
       )}
 
       <FilterBar>
-        <SearchInput placeholder="Search by name or email…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search by name or email…" />
         <FilterSelect
           paramName="role"
           label="Role"

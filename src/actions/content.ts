@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -67,6 +67,7 @@ export async function createPolicy(
     description: `${user.name} created the policy "${policy.title}"`,
   });
 
+  revalidateTag("policies");
   revalidatePath("/admin/policies");
   redirect(`/admin/policies/${slug}`);
 }
@@ -174,7 +175,10 @@ export async function createAnnouncement(
 
   revalidatePath("/admin/announcements");
   revalidatePath("/portal/announcements");
-  if (data.isPublic) revalidatePath("/news");
+  if (data.isPublic) {
+    revalidateTag("announcements");
+    revalidatePath("/news");
+  }
 
   redirect("/admin/announcements");
 }

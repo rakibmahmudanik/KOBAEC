@@ -82,7 +82,7 @@ export default async function AdminDocumentsPage({
       {canUpload && <DocumentUploader supersedeOptions={supersedeOptions} />}
 
       <FilterBar>
-        <SearchInput placeholder="Search documents…" className="w-full sm:max-w-sm" />
+        <SearchInput placeholder="Search documents…" />
         <FilterSelect
           paramName="category"
           label="Category"

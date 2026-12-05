@@ -9,10 +9,11 @@ import {
   CircleDot,
 } from "lucide-react";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import type { Tone as DsTone } from "@/components/ds/badge";
+import { Badge } from "@/components/ui/badge";
 import { cn, humanizeEnum } from "@/lib/utils";
 
-type Tone = NonNullable<BadgeProps["variant"]>;
+type Tone = DsTone;
 
 /**
  * Single source of truth for how every workflow state is coloured and worded
@@ -101,6 +102,18 @@ const STATUS_MAP: Record<string, { tone: Tone; label?: string; icon?: React.Elem
   UNPAID: { tone: "danger" },
   REFUNDED: { tone: "neutral" },
 };
+
+export function getStatusPresentation(status: string | null | undefined): {
+  label: string;
+  tone: Tone;
+} {
+  if (!status) return { label: "—", tone: "neutral" };
+  const config = STATUS_MAP[status] ?? { tone: "neutral" as Tone };
+  return {
+    label: config.label ?? humanizeEnum(status),
+    tone: config.tone,
+  };
+}
 
 export function StatusBadge({
   status,

@@ -83,6 +83,7 @@ export function DataTable<T extends { id: string }>({
                   {i === 0 && rowHref ? (
                     <Link
                       href={rowHref(row)}
+                      prefetch={false}
                       className="font-medium text-foreground hover:text-primary hover:underline"
                     >
                       {content}
@@ -176,7 +177,7 @@ function PageLink({
   children: React.ReactNode;
 }) {
   const classes =
-    "inline-flex size-8 items-center justify-center rounded-md border border-border";
+    "inline-flex size-9 items-center justify-center rounded-full border border-border bg-card shadow-ds-card transition-colors";
 
   if (disabled) {
     return (
@@ -187,7 +188,7 @@ function PageLink({
   }
 
   return (
-    <Link href={href} aria-label={label} className={cn(classes, "hover:bg-accent")}>
+    <Link href={href} prefetch={false} aria-label={label} className={cn(classes, "hover:bg-accent")}>
       {children}
     </Link>
   );

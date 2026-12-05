@@ -174,7 +174,6 @@ export default async function ApplicationsPage({
       <FilterBar>
         <SearchInput
           placeholder="Search by agency, reference or email…"
-          className="w-full sm:max-w-sm"
         />
         <FilterSelect
           paramName="status"

@@ -11,7 +11,6 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import { verifySchema } from "@/lib/validations";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
@@ -91,19 +90,19 @@ export default async function VerifyPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
       <SectionHeading
         eyebrow="Membership verification"
         title="Verify a KOBAEC member agency"
         description="Enter the agency's KOBAEC membership ID exactly as printed on its certificate, website or office display."
       />
 
-      <Card>
-        <CardContent className="p-6">
+      <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+        <div className="rounded-ds-photo bg-muted p-4 sm:p-5">
           <form method="get" className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -113,29 +112,29 @@ export default async function VerifyPage({
                 placeholder="KOBAEC-2026-001"
                 aria-label="Membership ID"
                 aria-invalid={Boolean(inputError)}
-                className="h-12 pl-9 font-mono uppercase"
+                className="h-12 rounded-full border-transparent bg-card pl-11 pr-4 font-mono uppercase shadow-ds-card hover:border-border focus-visible:border-ring"
                 autoComplete="off"
                 required
               />
             </div>
-            <Button type="submit" size="lg" className="sm:w-auto">
+            <Button type="submit" size="lg" className="rounded-full px-6 shadow-ds-pill sm:w-auto">
               <ShieldCheck className="size-4" />
               Verify membership
             </Button>
           </form>
 
           {inputError && (
-            <p className="mt-3 text-sm font-medium text-ds-danger-ink" role="alert">
+            <p className="mt-3 px-2 text-sm font-medium text-ds-danger-ink" role="alert">
               {inputError}
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {searched && !inputError && <VerificationResult result={result} query={raw!} />}
 
-      <Card className="mt-8 border-dashed">
-        <CardContent className="p-6">
+      <div className="mt-8 rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-card">
+        <div className="rounded-ds-photo bg-muted p-6">
           <h2 className="text-sm font-semibold">How to use this check</h2>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>
@@ -161,8 +160,8 @@ export default async function VerifyPage({
             </Link>
             .
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
@@ -177,10 +176,10 @@ function VerificationResult({
   // ── Not found ───────────────────────────────────────────────────────────
   if (!result) {
     return (
-      <Card className="mt-6 border-danger/40">
-        <CardContent className="p-6">
+      <div className="mt-6 rounded-ds-frame border border-danger/40 bg-card p-[7px] shadow-ds-lift">
+        <div className="rounded-ds-photo bg-muted p-6">
           <div className="flex gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ds-danger-soft text-ds-danger-ink">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ds-danger-soft text-ds-danger-ink shadow-ds-card">
               <ShieldX className="size-5" aria-hidden="true" />
             </span>
             <div>
@@ -196,17 +195,17 @@ function VerificationResult({
                 of KOBAEC membership under this number as unconfirmed.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="rounded-full border-transparent bg-card shadow-ds-pill">
                   <Link href="/members">Browse the member directory</Link>
                 </Button>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="rounded-full border-transparent bg-card shadow-ds-pill">
                   <Link href="/contact?subject=verification">Report a false claim</Link>
                 </Button>
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
@@ -239,10 +238,10 @@ function VerificationResult({
   const Icon = tone === "success" ? ShieldCheck : tone === "danger" ? ShieldX : ShieldAlert;
 
   return (
-    <Card className={`mt-6 ${toneClasses}`}>
-      <CardContent className="p-6">
-        <div className="flex gap-4">
-          <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${iconClasses}`}>
+    <div className={`mt-6 rounded-ds-frame border bg-card p-[7px] shadow-ds-lift ${toneClasses}`}>
+      <div className="rounded-ds-photo bg-muted p-6">
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <span className={`grid size-12 shrink-0 place-items-center rounded-2xl shadow-ds-card ${iconClasses}`}>
             <Icon className="size-5" aria-hidden="true" />
           </span>
 
@@ -280,7 +279,7 @@ function VerificationResult({
               </Alert>
             )}
 
-            <dl className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <dl className="mt-5 grid gap-x-6 gap-y-4 rounded-ds-card bg-card p-5 shadow-ds-card sm:grid-cols-2">
               <Detail label="Membership ID">
                 <span className="font-mono font-medium">{result.membershipId}</span>
               </Detail>
@@ -305,16 +304,16 @@ function VerificationResult({
               </Detail>
             </dl>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <div className="mt-5 flex flex-wrap items-center gap-2 pt-1">
               {result.isPubliclyListed && (
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="rounded-full border-transparent bg-card shadow-ds-pill">
                   <Link href={`/members/${result.slug}`}>
                     View public profile
                     <ExternalLink className="size-3.5" />
                   </Link>
                 </Button>
               )}
-              <Button asChild variant="ghost" size="sm">
+              <Button asChild variant="ghost" size="sm" className="rounded-full">
                 <Link href="/contact?subject=verification">
                   <AlertTriangle className="size-3.5" />
                   Report a discrepancy
@@ -326,8 +325,8 @@ function VerificationResult({
             </div>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 

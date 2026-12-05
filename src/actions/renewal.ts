@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
@@ -363,6 +363,7 @@ export async function reviewRenewal(
     });
   }
 
+  revalidateTag("members");
   revalidatePath(`/admin/members/${membership.agencyId}`);
   revalidatePath("/portal/membership");
   revalidatePath("/members");

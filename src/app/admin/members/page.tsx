@@ -196,7 +196,6 @@ export default async function AdminMembersPage({
       <FilterBar>
         <SearchInput
           placeholder="Search by name, membership ID, owner or email…"
-          className="w-full sm:max-w-sm"
         />
         <FilterSelect
           paramName="status"

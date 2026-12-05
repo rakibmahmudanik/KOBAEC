@@ -1,9 +1,32 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { Mail, Phone, MapPin } from "lucide-react";
 
 import { KobaecWordmark } from "@/components/layout/brand";
 import { getOrgProfile } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
+
+const getCachedOrgProfile = unstable_cache(
+  () => getOrgProfile(),
+  ["public-footer-org-profile"],
+  { revalidate: 300, tags: ["settings"] },
+);
+
+const getCachedFooterPolicies = unstable_cache(
+  () =>
+    prisma.policy.findMany({
+      where: {
+        deletedAt: null,
+        isPublic: true,
+        versions: { some: { status: "PUBLISHED" } },
+      },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
+      take: 3,
+      select: { slug: true, title: true },
+    }),
+  ["public-footer-policies"],
+  { revalidate: 300, tags: ["policies"] },
+);
 
 const STATIC_COLUMNS = [
   {
@@ -28,17 +51,8 @@ const STATIC_COLUMNS = [
 
 export async function PublicFooter() {
   const [org, publishedPolicies] = await Promise.all([
-    getOrgProfile(),
-    prisma.policy.findMany({
-      where: {
-        deletedAt: null,
-        isPublic: true,
-        versions: { some: { status: "PUBLISHED" } },
-      },
-      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
-      take: 3,
-      select: { slug: true, title: true },
-    }),
+    getCachedOrgProfile(),
+    getCachedFooterPolicies(),
   ]);
   const year = new Date().getFullYear();
 
@@ -60,7 +74,7 @@ export async function PublicFooter() {
 
   return (
     <footer className="border-t border-border bg-muted/40">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <KobaecWordmark showTagline />
@@ -101,6 +115,7 @@ export async function PublicFooter() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
+                      prefetch={false}
                       className="text-sm text-muted-foreground hover:text-foreground"
                     >
                       {link.label}

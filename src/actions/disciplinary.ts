@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { DisciplinaryActionType } from "@prisma/client";
@@ -256,6 +256,7 @@ export async function issueDisciplinaryAction(
     });
   }
 
+  revalidateTag("members");
   revalidatePath("/admin/disciplinary");
   revalidatePath(`/admin/members/${agency.id}`);
   revalidatePath("/members");
@@ -560,6 +561,7 @@ export async function decideAppeal(
     });
   }
 
+  revalidateTag("members");
   revalidatePath("/portal/compliance");
   revalidatePath(`/admin/disciplinary/${appeal.disciplinaryAction.id}`);
   revalidatePath("/admin/disciplinary");

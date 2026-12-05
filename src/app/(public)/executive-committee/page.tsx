@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { Mail, Phone, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
@@ -17,23 +18,30 @@ export const metadata = pageMetadata({
 
 export const revalidate = 3600;
 
+const getExecutiveCommittee = unstable_cache(
+  () =>
+    prisma.executivePosition.findMany({
+      where: { isActive: true, deletedAt: null },
+      orderBy: [{ displayOrder: "asc" }],
+      select: {
+        id: true,
+        position: true,
+        title: true,
+        bio: true,
+        photoUrl: true,
+        publicEmail: true,
+        publicPhone: true,
+        termStart: true,
+        termEnd: true,
+        user: { select: { name: true } },
+      },
+    }),
+  ["public-executive-committee"],
+  { revalidate: 3600, tags: ["executive"] },
+);
+
 export default async function ExecutiveCommitteePage() {
-  const members = await prisma.executivePosition.findMany({
-    where: { isActive: true, deletedAt: null },
-    orderBy: [{ displayOrder: "asc" }],
-    select: {
-      id: true,
-      position: true,
-      title: true,
-      bio: true,
-      photoUrl: true,
-      publicEmail: true,
-      publicPhone: true,
-      termStart: true,
-      termEnd: true,
-      user: { select: { name: true } },
-    },
-  });
+  const members = await getExecutiveCommittee();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">

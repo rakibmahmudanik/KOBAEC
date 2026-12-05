@@ -42,37 +42,69 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const user = await prisma.user.findFirst({
     where: { id: session.user.id, deletedAt: null },
-    include: {
-      permissionGrants: { include: { permission: true } },
-      executivePositions: {
-        where: { isActive: true, deletedAt: null },
-        include: {
-          permissionGrants: { include: { permission: true } },
-        },
-      },
-      staffProfile: true,
-      agency: {
-        select: {
-          id: true,
-          name: true,
-          membershipId: true,
-          status: true,
-          standingStatus: true,
-        },
-      },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      avatarUrl: true,
+      systemRole: true,
+      status: true,
+      agencyId: true,
+      twoFactorEnabled: true,
     },
   });
 
   // Token outlived the account, or the account was disabled mid-session.
   if (!user || user.status !== "ACTIVE") return null;
 
-  const positionGrants = user.executivePositions.flatMap((p) =>
+  const needsGrants = user.systemRole !== "SUPER_ADMIN";
+  const needsPositions = needsGrants && isStaffRole(user.systemRole);
+  const needsStaffProfile = user.systemRole === "AGENCY_STAFF";
+
+  const [userGrantRows, positionRows, staffProfile, agency] = await Promise.all([
+    needsGrants
+      ? prisma.permissionGrant.findMany({
+          where: { userId: user.id },
+          select: { granted: true, permission: { select: { key: true } } },
+        })
+      : Promise.resolve([]),
+    needsPositions
+      ? prisma.executivePosition.findMany({
+          where: { userId: user.id, isActive: true, deletedAt: null },
+          select: {
+            permissionGrants: {
+              select: { granted: true, permission: { select: { key: true } } },
+            },
+          },
+        })
+      : Promise.resolve([]),
+    needsStaffProfile
+      ? prisma.agencyStaff.findUnique({
+          where: { userId: user.id },
+          select: { permissions: true },
+        })
+      : Promise.resolve(null),
+    user.agencyId
+      ? prisma.agency.findUnique({
+          where: { id: user.agencyId },
+          select: {
+            id: true,
+            name: true,
+            membershipId: true,
+            status: true,
+            standingStatus: true,
+          },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const positionGrants = positionRows.flatMap((p) =>
     p.permissionGrants.map((g) => ({
       key: g.permission.key,
       granted: g.granted,
     })),
   );
-  const userGrants = user.permissionGrants.map((g) => ({
+  const userGrants = userGrantRows.map((g) => ({
     key: g.permission.key,
     granted: g.granted,
   }));
@@ -90,8 +122,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       positionGrants,
       userGrants,
     }),
-    agency: user.agency,
-    staffPermissions: user.staffProfile?.permissions ?? [],
+    agency,
+    staffPermissions: staffProfile?.permissions ?? [],
   };
 });
 

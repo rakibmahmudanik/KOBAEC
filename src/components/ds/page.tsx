@@ -4,7 +4,7 @@ import { Card } from "./cards";
 import { cn } from "./cn";
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", className)}>{children}</div>;
 }
 
 export function SectionHeading({ title, description, action, as: As = "h2" }: { title: string; description?: string; action?: ReactNode; as?: "h1" | "h2" }) {

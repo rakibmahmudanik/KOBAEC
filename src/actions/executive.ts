@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { randomBytes, randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
@@ -344,6 +344,7 @@ export async function saveExecutivePosition(
     });
   }
 
+  revalidateTag("executive");
   revalidatePath("/admin/executive");
   revalidatePath("/executive-committee");
   revalidatePath("/");
@@ -426,6 +427,7 @@ export async function endExecutiveTerm(
     description: `${actor.name} ended ${position.user.name}'s term as ${position.position.replace(/_/g, " ").toLowerCase()}. Reason: ${reason}`,
   });
 
+  revalidateTag("executive");
   revalidatePath("/admin/executive");
   revalidatePath("/executive-committee");
   revalidatePath("/");

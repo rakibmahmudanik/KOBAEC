@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,10 +16,10 @@ import {
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { isPublicImageUrl } from "@/lib/public-media";
 import { JsonLd, breadcrumbSchema } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate } from "@/lib/utils";
@@ -25,7 +27,7 @@ import { formatDate } from "@/lib/utils";
 export const revalidate = 120;
 
 /** Public projection — only fields an agency has agreed to publish. */
-async function getAgency(slug: string) {
+const getAgency = cache(async (slug: string) => {
   return prisma.agency.findFirst({
     where: { slug, deletedAt: null, isPubliclyListed: true, membershipId: { not: null } },
     select: {
@@ -55,7 +57,7 @@ async function getAgency(slug: string) {
       },
     },
   });
-}
+});
 
 export async function generateMetadata({
   params,
@@ -93,7 +95,7 @@ export default async function AgencyProfilePage({
   const isActive = agency.status === "ACTIVE";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
       <JsonLd
         data={breadcrumbSchema([
           { name: "Home", path: "/" },
@@ -122,11 +124,21 @@ export default async function AgencyProfilePage({
         </Alert>
       )}
 
-      <Card>
-        <CardContent className="p-6 sm:p-8">
+      <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+        <div className="rounded-ds-photo bg-muted p-6 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-              <Building2 className="size-8" aria-hidden="true" />
+            <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-card text-primary shadow-ds-card">
+              {isPublicImageUrl(agency.logoUrl) ? (
+                <Image
+                  src={agency.logoUrl}
+                  alt={`${agency.name} logo`}
+                  fill
+                  sizes="64px"
+                  className="object-contain p-2"
+                />
+              ) : (
+                <Building2 className="size-8" aria-hidden="true" />
+              )}
             </span>
 
             <div className="min-w-0 flex-1">
@@ -138,7 +150,7 @@ export default async function AgencyProfilePage({
                 )}
               </div>
 
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight">{agency.name}</h1>
+              <h1 className="mt-2.5 text-2xl font-semibold tracking-tight">{agency.name}</h1>
 
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                 <MapPin className="size-4" aria-hidden="true" />
@@ -146,10 +158,12 @@ export default async function AgencyProfilePage({
                 {agency.district ? `, ${agency.district}` : ""}
               </p>
 
-              <p className="mt-3 font-mono text-sm font-medium">{agency.membershipId}</p>
+              <p className="mt-3 inline-flex rounded-full bg-card px-3 py-1 font-mono text-xs font-medium shadow-ds-card">
+                {agency.membershipId}
+              </p>
             </div>
 
-            <Button asChild variant="outline" className="shrink-0">
+            <Button asChild variant="outline" className="shrink-0 rounded-full border-transparent bg-card px-5 shadow-ds-pill">
               <Link href={`/verify?id=${agency.membershipId}`}>
                 <ShieldCheck className="size-4" />
                 Verify this agency
@@ -158,21 +172,21 @@ export default async function AgencyProfilePage({
           </div>
 
           {agency.publicBio && (
-            <p className="mt-6 border-t border-border pt-5 text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-6 rounded-ds-card bg-card p-5 text-sm leading-relaxed text-muted-foreground shadow-ds-card">
               {agency.publicBio}
             </p>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardContent className="p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift lg:col-span-2">
+          <div className="h-full rounded-ds-photo bg-muted p-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Contact
             </h2>
 
-            <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <dl className="mt-4 grid gap-4 rounded-ds-card bg-card p-5 shadow-ds-card sm:grid-cols-2">
               <ContactRow icon={Phone} label="Phone">
                 <a href={`tel:${agency.phone}`} className="hover:text-primary">
                   {agency.phone}
@@ -211,14 +225,14 @@ export default async function AgencyProfilePage({
 
             {agency.servicesOffered.length > 0 && (
               <>
-                <h2 className="mt-7 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                <h2 className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Services
                 </h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {agency.servicesOffered.map((service) => (
                     <li
                       key={service}
-                      className="rounded-full border border-border px-3 py-1 text-xs"
+                      className="rounded-full bg-card px-3.5 py-1.5 text-xs font-medium shadow-ds-card"
                     >
                       {service}
                     </li>
@@ -226,16 +240,16 @@ export default async function AgencyProfilePage({
                 </ul>
               </>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardContent className="p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+          <div className="h-full rounded-ds-photo bg-muted p-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Membership
             </h2>
 
-            <dl className="mt-4 space-y-4 text-sm">
+            <dl className="mt-4 space-y-4 rounded-ds-card bg-card p-5 text-sm shadow-ds-card">
               <div>
                 <dt className="text-xs text-muted-foreground">Membership ID</dt>
                 <dd className="mt-0.5 font-mono font-medium">{agency.membershipId}</dd>
@@ -275,7 +289,7 @@ export default async function AgencyProfilePage({
               )}
             </dl>
 
-            <p className="mt-5 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-5 px-1 text-xs leading-relaxed text-muted-foreground">
               KOBAEC publishes membership status only. Listing here is not a guarantee of
               any specific admission or visa outcome.{" "}
               <Link href="/contact?subject=complaint" className="font-medium text-primary hover:underline">
@@ -283,8 +297,8 @@ export default async function AgencyProfilePage({
               </Link>
               .
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

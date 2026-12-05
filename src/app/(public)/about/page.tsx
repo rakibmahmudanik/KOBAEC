@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { Target, Eye, Scale, Users, ShieldCheck, GraduationCap } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
@@ -16,18 +17,26 @@ export const metadata = pageMetadata({
 
 export const revalidate = 3600;
 
+const getAboutCounts = unstable_cache(
+  () =>
+    Promise.all([
+      prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
+      prisma.policy.count({
+        where: { deletedAt: null, isPublic: true, versions: { some: { status: "PUBLISHED" } } },
+      }),
+    ]),
+  ["public-about-counts"],
+  { revalidate: 3600, tags: ["members", "policies"] },
+);
+
 export default async function AboutPage() {
-  const [memberCount, policyCount] = await Promise.all([
-    prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
-    prisma.policy.count({
-      where: { deletedAt: null, isPublic: true, versions: { some: { status: "PUBLISHED" } } },
-    }),
-  ]);
+  const [memberCount, policyCount] = await getAboutCounts();
 
   return (
     <>
       <section className="border-b border-border bg-muted/40">
-        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="max-w-4xl">
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-600 dark:text-brand-300">
             About the association
           </p>
@@ -48,11 +57,12 @@ export default async function AboutPage() {
             operate under published policies, accept a binding code of conduct, and remain
             subject to a formal complaints and disciplinary process.
           </p>
+          </div>
         </div>
       </section>
 
       {/* ── Mission & vision ────────────────────────────────────────────── */}
-      <section id="mission" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:py-20">
+      <section id="mission" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
             <CardContent className="p-7">
@@ -100,7 +110,7 @@ export default async function AboutPage() {
 
       {/* ── What KOBAEC does ────────────────────────────────────────────── */}
       <section className="border-y border-border bg-muted/40">
-        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <SectionHeading
             eyebrow="What the association does"
             title="Standards, verification and enforcement"
@@ -127,7 +137,7 @@ export default async function AboutPage() {
       </section>
 
       {/* ── Membership ──────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:py-20">
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <SectionHeading
           eyebrow="Membership"
           title="Who can join"

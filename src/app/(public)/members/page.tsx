@@ -1,15 +1,15 @@
-import Link from "next/link";
-import { Building2, MapPin, ShieldCheck } from "lucide-react";
+import { unstable_cache } from "next/cache";
+import { Building2, ShieldCheck } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { Card, CardContent } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ds";
-import { StatusBadge } from "@/components/shared/status-badge";
+import { AgencyCard, ButtonLink, CardGrid } from "@/components/ds";
+import { getStatusPresentation } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SearchInput, FilterSelect, FilterBar } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
+import { isPublicImageUrl } from "@/lib/public-media";
 import { pageMetadata } from "@/lib/seo/metadata";
 
 export const metadata = pageMetadata({
@@ -22,6 +22,18 @@ export const metadata = pageMetadata({
 export const revalidate = 120;
 
 const PAGE_SIZE = 12;
+
+const getListedCities = unstable_cache(
+  () =>
+    prisma.agency.findMany({
+      where: { deletedAt: null, isPubliclyListed: true, membershipId: { not: null } },
+      select: { city: true },
+      distinct: ["city"],
+      orderBy: { city: "asc" },
+    }),
+  ["public-member-cities"],
+  { revalidate: 120, tags: ["members"] },
+);
 
 export default async function MembersDirectoryPage({
   searchParams,
@@ -58,7 +70,9 @@ export default async function MembersDirectoryPage({
       : {}),
   };
 
-  const [agencies, total, totalListed, cityRows] = await Promise.all([
+  const hasFilter = Boolean(params.status || params.city || params.q);
+
+  const [agencies, total, totalListedCount, cityRows] = await Promise.all([
     prisma.agency.findMany({
       where,
       orderBy: [{ status: "asc" }, { name: "asc" }],
@@ -74,33 +88,27 @@ export default async function MembersDirectoryPage({
         standingStatus: true,
         memberSince: true,
         website: true,
-        memberships: {
-          where: { deletedAt: null },
-          orderBy: { expiryDate: "desc" },
-          take: 1,
-          select: { type: true, expiryDate: true },
-        },
+        logoUrl: true,
       },
     }),
     prisma.agency.count({ where }),
-    prisma.agency.count({
-      where: {
-        deletedAt: null,
-        isPubliclyListed: true,
-        membershipId: { not: null },
-        status: { in: ["ACTIVE", "SUSPENDED", "EXPIRED"] },
-      },
-    }),
-    prisma.agency.findMany({
-      where: { deletedAt: null, isPubliclyListed: true, membershipId: { not: null } },
-      select: { city: true },
-      distinct: ["city"],
-      orderBy: { city: "asc" },
-    }),
+    hasFilter
+      ? prisma.agency.count({
+          where: {
+            deletedAt: null,
+            isPubliclyListed: true,
+            membershipId: { not: null },
+            status: { in: ["ACTIVE", "SUSPENDED", "EXPIRED"] },
+          },
+        })
+      : Promise.resolve<number | null>(null),
+    getListedCities(),
   ]);
 
+  const totalListed = totalListedCount ?? total;
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
       <SectionHeading
         eyebrow="Official directory"
         title="KOBAEC member agencies"
@@ -108,10 +116,7 @@ export default async function MembersDirectoryPage({
       />
 
       <FilterBar>
-        <SearchInput
-          placeholder="Search by name, membership ID or city…"
-          className="w-full sm:max-w-sm"
-        />
+        <SearchInput placeholder="Search by name, membership ID or city…" />
         <FilterSelect
           paramName="city"
           label="City"
@@ -154,57 +159,39 @@ export default async function MembersDirectoryPage({
         />
       ) : (
         <>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {total} {total === 1 ? "agency" : "agencies"} listed
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {agencies.map((agency) => (
-              <Link key={agency.id} href={`/members/${agency.slug}`} className="group min-w-0">
-                <Card className="flex h-full flex-col transition-shadow group-hover:shadow-md">
-                  <CardContent className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-                        <Building2 className="size-5" aria-hidden="true" />
-                      </span>
-                      <StatusBadge status={agency.status} />
-                    </div>
-
-                    <h2 className="mt-3 font-semibold leading-snug group-hover:text-primary">
-                      {agency.name}
-                    </h2>
-
-                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
-                      <MapPin className="size-3.5" aria-hidden="true" />
-                      {agency.city}
-                    </p>
-
-                    <div className="mt-4 flex-1" />
-
-                    <dl className="space-y-2 border-t border-border pt-3 text-xs">
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-muted-foreground">Membership ID</dt>
-                        <dd className="font-mono font-medium">{agency.membershipId}</dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Standing</dt>
-                        <dd>
-                          <StatusBadge
-                            status={
-                              agency.status === "ACTIVE"
-                                ? agency.standingStatus
-                                : "ATTENTION_REQUIRED"
-                            }
-                            showIcon={false}
-                          />
-                        </dd>
-                      </div>
-                    </dl>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 px-1">
+            <p className="text-sm font-medium text-muted-foreground">
+              {total} {total === 1 ? "agency" : "agencies"} listed
+            </p>
           </div>
+
+          <CardGrid min="18rem">
+            {agencies.map((agency) => {
+              const standingKey =
+                agency.status === "ACTIVE"
+                  ? agency.standingStatus
+                  : "ATTENTION_REQUIRED";
+
+              return (
+                <AgencyCard
+                  key={agency.id}
+                  name={agency.name}
+                  city={agency.city}
+                  membershipId={agency.membershipId ?? "—"}
+                  href={`/members/${agency.slug}`}
+                  status={getStatusPresentation(agency.status)}
+                  standing={getStatusPresentation(standingKey)}
+                  verified={
+                    agency.status === "ACTIVE" &&
+                    agency.standingStatus === "GOOD_STANDING"
+                  }
+                  logoSrc={
+                    isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
+                  }
+                />
+              );
+            })}
+          </CardGrid>
 
           <Pagination
             page={page}
@@ -216,22 +203,24 @@ export default async function MembersDirectoryPage({
         </>
       )}
 
-      <Card className="mt-10 border-dashed">
-        <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
-          <ShieldCheck className="size-8 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+      <div className="mt-12 rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
+        <div className="flex flex-col items-start gap-5 rounded-ds-photo bg-muted p-6 sm:flex-row sm:items-center">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-ds-card">
+            <ShieldCheck className="size-6" aria-hidden="true" />
+          </span>
           <div className="flex-1">
-            <p className="font-medium">Checking a specific agency?</p>
-            <p className="mt-0.5 text-sm text-muted-foreground">
+            <p className="font-semibold tracking-tight">Checking a specific agency?</p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               The verification tool confirms membership status from the membership ID
               alone — faster than browsing, and it works for agencies that have opted out
               of public listing.
             </p>
           </div>
-          <ButtonLink href="/verify" variant="secondary">
+          <ButtonLink href="/verify" variant="pill" icon="arrow">
             Verify a membership ID
           </ButtonLink>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

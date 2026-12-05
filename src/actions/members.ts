@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { randomBytes } from "crypto";
 
 import { prisma } from "@/lib/prisma";
@@ -485,6 +485,7 @@ export async function decideApplication(
     entityId: result.agency.id,
   });
 
+  revalidateTag("members");
   revalidatePath("/admin/applications");
   revalidatePath("/admin/members");
   revalidatePath("/members");
@@ -599,6 +600,7 @@ export async function changeAgencyStatus(
     });
   }
 
+  revalidateTag("members");
   revalidatePath("/admin/members");
   revalidatePath(`/admin/members/${agencyId}`);
   revalidatePath("/members");

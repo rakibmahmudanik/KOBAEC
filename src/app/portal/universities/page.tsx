@@ -56,7 +56,6 @@ export default async function PortalUniversitiesPage({
       <FilterBar>
         <SearchInput
           placeholder="Search by name, Korean name or city…"
-          className="w-full sm:max-w-sm"
         />
         <FilterSelect
           paramName="city"

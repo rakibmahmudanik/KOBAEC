@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { ScrollText, ArrowRight } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
@@ -18,35 +19,42 @@ export const metadata = pageMetadata({
 
 export const revalidate = 600;
 
-export default async function PublicPoliciesPage() {
-  const policies = await prisma.policy.findMany({
-    where: {
-      deletedAt: null,
-      isPublic: true,
-      versions: { some: { status: "PUBLISHED" } },
-    },
-    orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      category: true,
-      summary: true,
-      versions: {
-        where: { status: "PUBLISHED" },
-        take: 1,
-        select: {
-          version: true,
-          publishedAt: true,
-          effectiveAt: true,
-          requiresAcknowledgement: true,
+const getPublicPolicies = unstable_cache(
+  () =>
+    prisma.policy.findMany({
+      where: {
+        deletedAt: null,
+        isPublic: true,
+        versions: { some: { status: "PUBLISHED" } },
+      },
+      orderBy: [{ displayOrder: "asc" }, { title: "asc" }],
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        category: true,
+        summary: true,
+        versions: {
+          where: { status: "PUBLISHED" },
+          take: 1,
+          select: {
+            version: true,
+            publishedAt: true,
+            effectiveAt: true,
+            requiresAcknowledgement: true,
+          },
         },
       },
-    },
-  });
+    }),
+  ["public-policies-list"],
+  { revalidate: 600, tags: ["policies"] },
+);
+
+export default async function PublicPoliciesPage() {
+  const policies = await getPublicPolicies();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
       <SectionHeading
         eyebrow="Standards"
         title="KOBAEC policies and regulations"

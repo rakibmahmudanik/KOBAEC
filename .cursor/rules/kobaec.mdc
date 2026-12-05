@@ -1,0 +1,5 @@
+---
+description: KOBAEC project rules
+alwaysApply: true
+---
+Read `AGENTS.md` at the repository root before changing code, and follow the documents it points to in `docs/agent/`.

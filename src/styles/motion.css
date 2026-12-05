@@ -1,0 +1,52 @@
+/* KOBAEC motion. Uses translate/scale so it does not clash with existing transforms. */
+:root {
+  --m-fast: 150ms; --m-base: 250ms; --m-slow: 450ms;
+  --m-distance: 12px; --m-step: 70ms;
+  --m-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes kb-m { from { opacity: 0; translate: var(--m-x, 0) var(--m-y, 0); scale: var(--m-s, 1); } }
+
+.m-fade { --m-x: 0px; --m-y: 0px; }
+.m-up { --m-y: var(--m-distance); }
+.m-down { --m-y: calc(var(--m-distance) * -1); }
+.m-left { --m-x: var(--m-distance); }   /* travels leftwards */
+.m-right { --m-x: calc(var(--m-distance) * -1); }
+.m-scale { --m-s: 0.97; }
+
+/* On load or on mount */
+.m-in, .m-stagger > * { animation: kb-m var(--m-slow) var(--m-ease) backwards; }
+.m-stagger > * { --m-y: var(--m-distance); }
+.m-stagger > :nth-child(2) { animation-delay: calc(var(--m-step) * 1); }
+.m-stagger > :nth-child(3) { animation-delay: calc(var(--m-step) * 2); }
+.m-stagger > :nth-child(4) { animation-delay: calc(var(--m-step) * 3); }
+.m-stagger > :nth-child(5) { animation-delay: calc(var(--m-step) * 4); }
+.m-stagger > :nth-child(6) { animation-delay: calc(var(--m-step) * 5); }
+.m-stagger > :nth-child(7) { animation-delay: calc(var(--m-step) * 6); }
+.m-stagger > :nth-child(n + 8) { animation-delay: calc(var(--m-step) * 7); }
+
+/* On scroll: set by <Reveal>. Without JavaScript nothing is ever hidden. */
+[data-m="hidden"] { opacity: 0; translate: var(--m-x, 0) var(--m-y, 0); scale: var(--m-s, 1); }
+[data-m="shown"] { animation: kb-m var(--m-slow) var(--m-ease) backwards; animation-delay: var(--m-delay, 0ms); }
+
+/* Drawer */
+.m-slide-right[open] { animation: kb-m var(--m-base) var(--m-ease) backwards; --m-x: 100%; }
+
+/* Slide open and closed */
+.m-collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--m-base) var(--m-ease); }
+.m-collapse[data-open="true"] { grid-template-rows: 1fr; }
+.m-collapse > * { min-height: 0; overflow: hidden; }
+
+.m-lift { transition: translate var(--m-fast) var(--m-ease), box-shadow var(--m-fast) var(--m-ease); }
+@media (hover: hover) { .m-lift:hover { translate: 0 -2px; box-shadow: 0 12px 28px -14px oklch(0.16 0.038 250 / 0.25); } }
+
+/* Sideways travel would cause overflow on small screens */
+@media (max-width: 767px) { .m-left, .m-right { --m-x: 0px; --m-y: var(--m-distance); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-in, .m-stagger > *, [data-m], .m-slide-right[open] { animation: none !important; }
+  .m-collapse, .m-lift { transition: none; }
+  .m-lift:hover { translate: none; }
+  [data-m="hidden"] { opacity: 1; translate: none; scale: none; }
+}
+@media print { [data-m="hidden"] { opacity: 1; translate: none; scale: none; } }

@@ -20,7 +20,7 @@ export function InfoCard({ title, children }: { title: string; children: ReactNo
 /** News and policy entries: whole card is one link. */
 export function LinkCard({ href, title, meta, summary }: { href: string; title: string; meta?: string; summary?: string }) {
   return (
-    <Link href={href} className="ds-btn flex w-full items-start justify-between gap-4 rounded-ds-card border border-border bg-card p-5 shadow-ds-card transition-colors duration-150 hover:bg-accent">
+    <Link href={href} prefetch={false} className="ds-btn flex w-full items-start justify-between gap-4 rounded-ds-card border border-border bg-card p-5 shadow-ds-card transition-colors duration-150 hover:bg-accent">
       <span>
         {meta && <span className="block text-xs text-muted-foreground">{meta}</span>}
         <span className="mt-1 block font-semibold">{title}</span>

@@ -107,6 +107,7 @@ export function Sidebar({
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        prefetch={false}
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
@@ -135,6 +136,7 @@ export function Sidebar({
         <div className="border-t border-sidebar-border p-3">
           <Link
             href="/"
+            prefetch={false}
             className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-sidebar-muted transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
           >
             <ExternalLink className="size-3.5" aria-hidden="true" />

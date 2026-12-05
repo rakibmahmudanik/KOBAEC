@@ -24,13 +24,16 @@
 }
 @layer components {
   .ds-photo { transition: transform 400ms var(--ease-ds); }
+  .ds-agency { transition: translate 200ms var(--ease-ds), box-shadow 200ms var(--ease-ds); }
   @media (hover: hover) {
     .ds-profile:hover .ds-photo { transform: scale(1.03); }
     .ds-btn:hover .ds-arrow { transform: translateX(2px); }
+    .ds-agency:hover { translate: 0 -3px; }
   }
   .ds-arrow { transition: transform 150ms var(--ease-ds); }
   @media (prefers-reduced-motion: reduce) {
-    .ds-photo, .ds-arrow, .ds-btn, .ds-profile { transition: none; }
+    .ds-photo, .ds-arrow, .ds-btn, .ds-profile, .ds-agency { transition: none; }
     .ds-profile:hover .ds-photo, .ds-btn:hover .ds-arrow { transform: none; }
+    .ds-agency:hover { translate: none; }
   }
 }

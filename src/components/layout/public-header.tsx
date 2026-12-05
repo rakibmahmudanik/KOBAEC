@@ -22,7 +22,7 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="KOBAEC home">
           <KobaecWordmark />
         </Link>
@@ -35,6 +35,7 @@ export function PublicHeader({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "rounded-md px-2.5 py-1.5 text-sm transition-colors",
@@ -52,7 +53,9 @@ export function PublicHeader({
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
           {session ? (
             <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link href={session.dashboardHref}>Go to dashboard</Link>
+              <Link href={session.dashboardHref} prefetch={false}>
+                Go to dashboard
+              </Link>
             </Button>
           ) : (
             <>
@@ -80,11 +83,12 @@ export function PublicHeader({
 
       {open && (
         <nav className="border-t border-border bg-background lg:hidden" aria-label="Mobile">
-          <ul className="mx-auto max-w-6xl px-4 py-2 sm:px-6">
+          <ul className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
             {PUBLIC_NAV.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  prefetch={false}
                   className="block rounded-md px-2 py-2.5 text-sm hover:bg-accent"
                 >
                   {item.label}
@@ -94,7 +98,9 @@ export function PublicHeader({
             <li className="mt-2 flex gap-2 border-t border-border pt-3">
               {session ? (
                 <Button asChild size="sm" className="flex-1">
-                  <Link href={session.dashboardHref}>Dashboard</Link>
+                  <Link href={session.dashboardHref} prefetch={false}>
+                    Dashboard
+                  </Link>
                 </Button>
               ) : (
                 <>
@@ -113,7 +119,7 @@ export function PublicHeader({
 
       {/* Persistent verification entry point — the single most common public task. */}
       <div className="border-t border-border bg-brand-50 dark:bg-brand-950/40">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 text-xs sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
           <ShieldCheck
             className="size-3.5 shrink-0 text-brand-700 dark:text-brand-300"
             aria-hidden="true"

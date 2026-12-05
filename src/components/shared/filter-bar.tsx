@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Search, X, SlidersHorizontal } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { Input, Select } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,9 @@ export function SearchInput({
   const [value, setValue] = React.useState(searchParams.get(paramName) ?? "");
 
   React.useEffect(() => {
+    const currentVal = searchParams.get(paramName) ?? "";
+    if (value === currentVal) return;
+
     const timer = setTimeout(() => {
       const params = new URLSearchParams(searchParams.toString());
       if (value) params.set(paramName, value);
@@ -46,9 +49,9 @@ export function SearchInput({
   }, [value, paramName, pathname, router, searchParams]);
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative w-full sm:min-w-60 sm:flex-1", className)}>
       <Search
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden="true"
       />
       <Input
@@ -59,14 +62,14 @@ export function SearchInput({
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-10 pl-9 text-sm"
+        className="h-11 rounded-full border-transparent bg-card pl-10 pr-9 text-sm shadow-ds-card hover:border-border focus-visible:border-ring"
       />
       {value && (
         <button
           type="button"
           onClick={() => setValue("")}
           aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-3.5" />
         </button>
@@ -112,7 +115,10 @@ export function FilterSelect({
       value={current}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className={cn("h-10 w-auto min-w-36 text-sm", className)}
+      className={cn(
+        "h-11 w-full rounded-full border-transparent bg-card px-4 pr-10 text-sm font-medium shadow-ds-card hover:border-border focus-visible:border-ring sm:w-auto sm:min-w-40",
+        className,
+      )}
     >
       <option value="">{allLabel}</option>
       {options.map((opt) => (
@@ -139,26 +145,24 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "mb-4 flex flex-col gap-2 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center",
+        "mb-6 rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift",
         className,
       )}
     >
-      <SlidersHorizontal
-        className="hidden size-4 shrink-0 text-muted-foreground sm:block"
-        aria-hidden="true"
-      />
-      {children}
-      {hasFilters && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => router.replace(pathname, { scroll: false })}
-          className="sm:ml-auto"
-        >
-          <X className="size-3.5" />
-          Clear filters
-        </Button>
-      )}
+      <div className="flex flex-col gap-2 rounded-ds-photo bg-muted p-2 sm:flex-row sm:flex-wrap sm:items-center">
+        {children}
+        {hasFilters && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => router.replace(pathname, { scroll: false })}
+            className="h-11 rounded-full border-transparent bg-card px-4 shadow-ds-pill hover:bg-accent"
+          >
+            <X className="size-3.5" />
+            Clear filters
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

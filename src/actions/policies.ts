@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requirePermission, getRequestMeta } from "@/lib/session";
@@ -223,6 +223,7 @@ export async function publishPolicyVersion(
     });
   }
 
+  revalidateTag("policies");
   revalidatePath("/admin/policies");
   revalidatePath("/policies");
   revalidatePath("/portal/policies");

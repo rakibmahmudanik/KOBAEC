@@ -1,6 +1,6 @@
 import { PublicHeader } from "@/components/layout/public-header";
 import { PublicFooter } from "@/components/layout/public-footer";
-import { getCurrentUser } from "@/lib/session";
+import { auth } from "@/auth";
 import { isStaffRole } from "@/lib/permissions";
 
 export default async function PublicLayout({
@@ -8,7 +8,8 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await getCurrentUser();
+  const session = await auth();
+  const user = session?.user;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -16,7 +17,7 @@ export default async function PublicLayout({
         session={
           user
             ? {
-                name: user.name,
+                name: user.name ?? "Account",
                 dashboardHref: isStaffRole(user.systemRole) ? "/admin" : "/portal",
               }
             : null

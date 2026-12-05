@@ -347,54 +347,49 @@ export async function listConversations(userId: string, archived = false) {
     },
   });
 
-  // Unread counts need a per-conversation comparison against lastReadAt,
-  // which a single groupBy cannot express — done as one count per row.
-  return Promise.all(
-    memberships.map(async (m) => {
-      const unread = await prisma.message.count({
-        where: {
-          conversationId: m.conversation.id,
-          senderId: { not: userId },
-          deletedAt: null,
-          ...(m.lastReadAt ? { createdAt: { gt: m.lastReadAt } } : {}),
-        },
-      });
+  if (memberships.length === 0) return [];
 
-      return {
-        id: m.conversation.id,
-        type: m.conversation.type,
-        subject: m.conversation.subject,
-        lastMessageAt: m.conversation.lastMessageAt,
-        participants: m.conversation.members.map((p) => p.user),
-        latest: m.conversation.messages[0] ?? null,
-        unread,
-      };
-    }),
+  const unreadRows = await prisma.$queryRaw<{ conversationId: string; count: bigint }[]>`
+    SELECT m."conversationId", COUNT(m.id)::bigint AS count
+    FROM messages m
+    JOIN conversation_members cm ON cm."conversationId" = m."conversationId"
+    WHERE cm."userId" = ${userId}
+      AND cm."isArchived" = ${archived}
+      AND m."deletedAt" IS NULL
+      AND m."senderId" <> ${userId}
+      AND (cm."lastReadAt" IS NULL OR m."createdAt" > cm."lastReadAt")
+    GROUP BY m."conversationId"
+  `;
+  const unreadByConversation = new Map(
+    unreadRows.map((r) => [r.conversationId, Number(r.count)]),
   );
+
+  return memberships.map((m) => ({
+    id: m.conversation.id,
+    type: m.conversation.type,
+    subject: m.conversation.subject,
+    lastMessageAt: m.conversation.lastMessageAt,
+    participants: m.conversation.members.map((p) => p.user),
+    latest: m.conversation.messages[0] ?? null,
+    unread: unreadByConversation.get(m.conversation.id) ?? 0,
+  }));
 }
 
 export async function totalUnreadMessages(userId: string): Promise<number> {
-  const memberships = await prisma.conversationMember.findMany({
-    where: { userId, isArchived: false, conversation: { deletedAt: null } },
-    select: { conversationId: true, lastReadAt: true },
-  });
+  const rows = await prisma.$queryRaw<{ count: bigint }[]>`
+    SELECT COUNT(m.id)::bigint AS count
+    FROM messages m
+    JOIN conversation_members cm ON cm."conversationId" = m."conversationId"
+    JOIN conversations c ON c.id = cm."conversationId"
+    WHERE cm."userId" = ${userId}
+      AND cm."isArchived" = false
+      AND c."deletedAt" IS NULL
+      AND m."deletedAt" IS NULL
+      AND m."senderId" <> ${userId}
+      AND (cm."lastReadAt" IS NULL OR m."createdAt" > cm."lastReadAt")
+  `;
 
-  if (memberships.length === 0) return 0;
-
-  const counts = await Promise.all(
-    memberships.map((m) =>
-      prisma.message.count({
-        where: {
-          conversationId: m.conversationId,
-          senderId: { not: userId },
-          deletedAt: null,
-          ...(m.lastReadAt ? { createdAt: { gt: m.lastReadAt } } : {}),
-        },
-      }),
-    ),
-  );
-
-  return counts.reduce((sum, n) => sum + n, 0);
+  return Number(rows[0]?.count ?? 0);
 }
 
 export async function getConversation(conversationId: string, userId: string) {

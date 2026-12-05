@@ -176,9 +176,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ).twoFactorEnabled;
       }
 
-      // Re-read role/agency on session refresh so a suspension or role change
-      // takes effect without waiting for the token to expire.
-      if (trigger === "update" || (token.id && !user)) {
+      // Re-read role/agency only on explicit session update — protected pages
+      // and actions already check live user status and role via getCurrentUser().
+      if (trigger === "update" && token.id) {
         const fresh = await prisma.user.findUnique({
           where: { id: token.id as string },
           select: {

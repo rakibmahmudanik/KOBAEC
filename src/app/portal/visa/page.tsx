@@ -80,7 +80,6 @@ export default async function PortalVisaPage({
       <FilterBar>
         <SearchInput
           placeholder="Search the knowledge centre…"
-          className="w-full sm:max-w-sm"
         />
       </FilterBar>
 
