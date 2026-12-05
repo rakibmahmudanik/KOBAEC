@@ -61,22 +61,36 @@ export function ProfileCard({
           </span>
         )}
         {image ? (
-          <Image
-            src={image.src}
-            alt={image.alt}
-            fill
-            sizes={
-              compact
-                ? "(min-width: 1024px) 230px, (min-width: 640px) 280px, 90vw"
-                : "(min-width: 640px) 320px, 90vw"
-            }
-            className={cn(
-              "ds-photo -z-10",
+          <div
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={
               fit === "cover"
-                ? "object-cover object-top"
-                : "object-contain p-10 pb-44",
-            )}
-          />
+                ? {
+                    maskImage:
+                      "linear-gradient(to bottom, black 45%, transparent 80%)",
+                    WebkitMaskImage:
+                      "linear-gradient(to bottom, black 45%, transparent 80%)",
+                  }
+                : undefined
+            }
+          >
+            <Image
+              src={image.src}
+              alt={image.alt}
+              fill
+              sizes={
+                compact
+                  ? "(min-width: 1024px) 230px, (min-width: 640px) 280px, 90vw"
+                  : "(min-width: 640px) 320px, 90vw"
+              }
+              className={cn(
+                "ds-photo",
+                fit === "cover"
+                  ? "object-cover object-top"
+                  : "object-contain p-10 pb-44",
+              )}
+            />
+          </div>
         ) : (
           <span
             aria-hidden="true"
