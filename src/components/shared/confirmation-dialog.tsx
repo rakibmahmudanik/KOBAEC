@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useFormStatus } from "react-dom";
+import { Loader2 } from "lucide-react";
 
 import {
   Dialog,
@@ -154,6 +155,7 @@ export function SubmitButton({
       className={className}
       disabled={disabled || pending}
     >
+      {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
       {pending ? (pendingLabel ?? children) : children}
     </Button>
   );

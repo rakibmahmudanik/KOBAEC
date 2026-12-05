@@ -2,13 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, Mail, Clock, AlertTriangle } from "lucide-react";
 
-import {
-  Card,
-  Container,
-  Notice,
-  buttonClass,
-} from "@/components/kit";
-import { CopyReferenceButton } from "@/app/(public)/apply/submitted/copy-reference-button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/misc";
 
 export const metadata: Metadata = {
   title: "Application submitted",
@@ -22,47 +18,36 @@ export default async function ApplicationSubmittedPage({
 }) {
   const { ref, partial } = await searchParams;
 
-  const statusHref = ref
-    ? `/apply/status?ref=${encodeURIComponent(ref)}`
-    : "/apply/status";
-
   return (
-    <Container className="py-12 lg:py-20">
-      <div className="mx-auto max-w-2xl">
-        <Card className="p-6 text-center sm:p-8">
-          <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-success-soft text-success-ink">
-            <CheckCircle2 className="size-6" aria-hidden="true" />
+    <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6 lg:py-24">
+      <Card>
+        <CardContent className="p-8 text-center">
+          <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+            <CheckCircle2 className="size-7" aria-hidden="true" />
           </span>
 
-          <h1 className="text-h1 text-ink">Application submitted</h1>
-          <p className="mt-2 text-small text-ink-muted">
+          <h1 className="text-2xl font-semibold tracking-tight">Application submitted</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
             Your membership application has been received by the KOBAEC secretariat.
           </p>
 
           {ref && (
-            <div className="mx-auto mt-6 max-w-sm rounded-md border border-border bg-surface-muted p-4">
-              <p className="text-caption uppercase tracking-wide text-ink-muted">
+            <div className="mx-auto mt-6 max-w-xs rounded-lg border border-border bg-muted/50 p-4">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
                 Reference number
               </p>
-              <p className="mt-1 select-all font-mono text-h3 font-semibold text-ink">
-                {ref}
-              </p>
-              <div className="mt-3">
-                <CopyReferenceButton reference={ref} />
-              </div>
+              <p className="mt-1 font-mono text-lg font-semibold">{ref}</p>
             </div>
           )}
 
           {partial && (
-            <div className="mt-6 text-left">
-              <Notice tone="warning" title="Some documents did not upload">
-                Your application was saved, but one or more files failed to upload. The
-                review team will contact you to collect them — no need to reapply.
-              </Notice>
-            </div>
+            <Alert variant="warning" className="mt-6 text-left" title="Some documents did not upload">
+              Your application was saved, but one or more files failed to upload. The
+              review team will contact you to collect them — no need to reapply.
+            </Alert>
           )}
 
-          <div className="mt-8 space-y-4 border-t border-border pt-6 text-left">
+          <div className="mt-8 space-y-4 text-left">
             <NextStep
               icon={Mail}
               title="Check your email"
@@ -70,30 +55,27 @@ export default async function ApplicationSubmittedPage({
             />
             <NextStep
               icon={Clock}
-              title="Review takes 2 to 4 weeks"
-              body="The secretariat verifies your documents and business standing. You may be asked for clarification, additional documents, or an interview."
+              title="Review takes 2–4 weeks"
+              body="The secretariat verifies your documents and business standing. You may be asked for clarification, additional documents, or an interview with the executive committee."
             />
             <NextStep
               icon={AlertTriangle}
               title="Keep your reference number"
-              body="You need it, along with your official email address, to check application status at any time."
+              body="You need it, along with your email address, to check the application status at any time."
             />
           </div>
 
-          <div className="mt-8 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-            <Link
-              href={statusHref}
-              className={buttonClass({ variant: "secondary" })}
-            >
-              Check application status
-            </Link>
-            <Link href="/" className={buttonClass({ variant: "primary" })}>
-              Return to homepage
-            </Link>
+          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button asChild variant="outline">
+              <Link href="/apply/status">Check application status</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/">Return to homepage</Link>
+            </Button>
           </div>
-        </Card>
-      </div>
-    </Container>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -108,10 +90,10 @@ function NextStep({
 }) {
   return (
     <div className="flex gap-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden="true" />
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div>
-        <p className="text-small font-medium text-ink">{title}</p>
-        <p className="mt-0.5 text-small text-ink-muted">{body}</p>
+        <p className="text-sm font-medium">{title}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{body}</p>
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ export default async function PublicLayout({
             : null
         }
       />
-      <main id="main" className="flex-1">{children}</main>
+      <main className="flex-1">{children}</main>
       <PublicFooter />
     </div>
   );

@@ -188,48 +188,17 @@ export const ADMIN_NAV: NavSection[] = [
   },
 ];
 
-/** Member agency portal navigation grouped per redesign architecture. */
+/** Member agency portal navigation. */
 export const PORTAL_NAV: NavSection[] = [
   {
-    title: "Agency",
     items: [
       { label: "Dashboard", href: "/portal", icon: "LayoutDashboard" },
-      { label: "Agency profile", href: "/portal/agency", icon: "Building" },
       {
-        label: "Staff accounts",
-        href: "/portal/staff",
-        icon: "Users",
-        permissions: ["agency.staff.manage"],
+        label: "Announcements",
+        href: "/portal/announcements",
+        icon: "Megaphone",
+        permissions: ["announcements.view"],
       },
-      {
-        label: "Documents",
-        href: "/portal/documents",
-        icon: "FolderOpen",
-        permissions: ["documents.view"],
-      },
-      { label: "Students", href: "/portal/students", icon: "Users" },
-    ],
-  },
-  {
-    title: "Membership",
-    items: [
-      { label: "Overview", href: "/portal/membership", icon: "BadgeCheck" },
-      {
-        label: "Renew membership",
-        href: "/portal/membership/renew",
-        icon: "CalendarClock",
-        permissions: ["membership.renew"],
-      },
-      {
-        label: "Certificate",
-        href: "/portal/membership/certificate",
-        icon: "BadgeCheck",
-      },
-    ],
-  },
-  {
-    title: "Standards",
-    items: [
       {
         label: "Policies",
         href: "/portal/policies",
@@ -237,35 +206,49 @@ export const PORTAL_NAV: NavSection[] = [
         permissions: ["policies.view"],
         badgeKey: "pendingPolicies",
       },
+      {
+        label: "Documents",
+        href: "/portal/documents",
+        icon: "FolderOpen",
+        permissions: ["documents.view"],
+      },
+    ],
+  },
+  {
+    title: "My agency",
+    items: [
+      { label: "Agency profile", href: "/portal/agency", icon: "Building" },
+      {
+        label: "Staff accounts",
+        href: "/portal/staff",
+        icon: "Users",
+        permissions: ["agency.staff.manage"],
+      },
+      { label: "Membership", href: "/portal/membership", icon: "BadgeCheck" },
       { label: "Compliance", href: "/portal/compliance", icon: "ShieldAlert" },
-      { label: "Complaints", href: "/portal/complaints", icon: "AlertOctagon" },
     ],
   },
   {
     title: "Community",
     items: [
       {
-        label: "Announcements",
-        href: "/portal/announcements",
-        icon: "Megaphone",
-        permissions: ["announcements.view"],
-      },
-      { label: "Discussions", href: "/portal/discussions", icon: "MessageCircle" },
-      { label: "Meetings", href: "/portal/meetings", icon: "CalendarDays" },
-      { label: "Voting", href: "/portal/votes", icon: "Vote" },
-      {
         label: "Messages",
         href: "/portal/messages",
         icon: "MessagesSquare",
         badgeKey: "unreadMessages",
       },
+      { label: "Discussions", href: "/portal/discussions", icon: "MessageCircle" },
+      { label: "Meetings", href: "/portal/meetings", icon: "CalendarDays" },
+      { label: "Voting", href: "/portal/votes", icon: "Vote" },
+      { label: "Complaints", href: "/portal/complaints", icon: "AlertOctagon" },
     ],
   },
   {
-    title: "Resources",
+    title: "Knowledge centre",
     items: [
       { label: "Universities", href: "/portal/universities", icon: "GraduationCap" },
-      { label: "Visa guides", href: "/portal/visa", icon: "Plane" },
+      { label: "Visa knowledge", href: "/portal/visa", icon: "Plane" },
+      { label: "Students", href: "/portal/students", icon: "Users" },
     ],
   },
 ];
@@ -296,19 +279,4 @@ export function filterNav(
       ),
     }))
     .filter((section) => section.items.length > 0);
-}
-
-/** Adapts filtered navigation sections for kit PortalShell. */
-export function toPortalShellGroups(
-  sections: NavSection[],
-  badges: Partial<Record<NonNullable<NavItem["badgeKey"]>, number>> = {},
-) {
-  return sections.map((section) => ({
-    label: section.title ?? "Workspace",
-    links: section.items.map((item) => ({
-      href: item.href,
-      label: item.label,
-      badge: item.badgeKey ? badges[item.badgeKey] : undefined,
-    })),
-  }));
 }

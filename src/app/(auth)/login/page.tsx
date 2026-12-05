@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LoginForm } from "@/app/(auth)/login/login-form";
-import { Notice } from "@/components/kit";
+import { Alert } from "@/components/ui/misc";
 
 export const metadata: Metadata = {
   title: "Member login",
@@ -19,37 +19,30 @@ export default async function LoginPage({
 
   return (
     <div>
-      <h1 className="text-h1 text-ink">Sign in</h1>
-      <p className="mt-1.5 text-small text-ink-muted">
-        Access the KOBAEC member portal or secretariat administration area.
+      <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">
+        Access the KOBAEC member portal or administration area.
       </p>
 
       {params.reset === "success" && (
-        <div className="mt-5">
-          <Notice tone="success" title="Password updated">
-            Sign in with your new password.
-          </Notice>
-        </div>
+        <Alert variant="success" className="mt-5" title="Password updated">
+          Sign in with your new password.
+        </Alert>
       )}
 
       {params.verified === "1" && (
-        <div className="mt-5">
-          <Notice tone="success" title="Email verified">
-            Your account is active. Sign in to continue.
-          </Notice>
-        </div>
+        <Alert variant="success" className="mt-5" title="Email verified">
+          Your account is active. Sign in to continue.
+        </Alert>
       )}
 
       <div className="mt-6">
         <LoginForm callbackUrl={params.callbackUrl} />
       </div>
 
-      <p className="mt-6 border-t border-border pt-4 text-center text-small text-ink-muted">
+      <p className="mt-8 text-center text-sm text-muted-foreground">
         Not a member yet?{" "}
-        <Link
-          href="/apply"
-          className="font-medium text-brand-700 hover:underline dark:text-brand-300"
-        >
+        <Link href="/apply" className="font-medium text-primary hover:underline">
           Apply for membership
         </Link>
       </p>

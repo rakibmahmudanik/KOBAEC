@@ -5,7 +5,10 @@ import Link from "next/link";
 import { KeyRound, ShieldCheck } from "lucide-react";
 
 import { loginAction, type AuthState } from "@/actions/auth";
-import { Button, Field, Notice } from "@/components/kit";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+import { Alert } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
 import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
 const initialState: AuthState = { ok: false };
@@ -15,7 +18,8 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const [useBackupCode, setUseBackupCode] = useState(false);
   const err = state.errors ?? {};
 
-  // After password check passes, keep credentials read-only while prompting for 2FA.
+  // Once the password is accepted the form switches to the second factor and
+  // keeps the credentials so the single credentials call can complete.
   const twoFactorStage = Boolean(state.needsTwoFactor);
 
   return (
@@ -23,64 +27,70 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       <input type="hidden" name="callbackUrl" value={callbackUrl ?? ""} />
 
       {state.message && (
-        <Notice
-          tone={twoFactorStage && !state.errors ? "info" : "danger"}
-          title={twoFactorStage && !state.errors ? "Two-factor step" : "Sign in problem"}
-        >
+        <Alert variant={twoFactorStage && !state.errors ? "info" : "destructive"}>
           {state.message}
-        </Notice>
+        </Alert>
       )}
 
-      <Field
-        label="Email address"
-        id="email"
-        name="email"
-        type="email"
-        autoComplete="username"
-        required
-        autoFocus={!twoFactorStage}
-        readOnly={twoFactorStage}
-        error={err.email?.[0]}
-        className={twoFactorStage ? "bg-surface-muted" : undefined}
-      />
+      <Field label="Email address" htmlFor="email" required error={err.email}>
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          autoFocus={!twoFactorStage}
+          readOnly={twoFactorStage}
+          className={twoFactorStage ? "bg-muted" : undefined}
+        />
+      </Field>
 
-      <Field
-        label="Password"
-        id="password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        required
-        readOnly={twoFactorStage}
-        error={err.password?.[0]}
-        className={twoFactorStage ? "bg-surface-muted" : undefined}
-      />
+      <Field label="Password" htmlFor="password" required error={err.password}>
+        <Input
+          id="password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          readOnly={twoFactorStage}
+          className={twoFactorStage ? "bg-muted" : undefined}
+        />
+      </Field>
 
       {twoFactorStage && (
-        <div className="rounded-md border border-border bg-surface-muted p-4">
-          <p className="flex items-center gap-2 text-small font-medium text-ink">
+        <div className="rounded-lg border border-border bg-muted/40 p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
             <ShieldCheck className="size-4" aria-hidden="true" />
             Two-factor authentication
           </p>
 
           {useBackupCode ? (
-            <div className="mt-3">
-              <Field
-                label="Backup code"
+            <Field
+              label="Backup code"
+              htmlFor="backupCode"
+              required
+              className="mt-3"
+              hint="Each backup code works once."
+            >
+              <Input
                 id="backupCode"
                 name="backupCode"
                 autoComplete="one-time-code"
                 placeholder="XXXXX-XXXXX"
                 autoFocus
                 required
-                hint="Each backup code works once."
                 className="font-mono uppercase"
               />
-            </div>
+            </Field>
           ) : (
-            <div className="mt-3">
-              <Field
-                label="Authenticator code"
+            <Field
+              label="Authenticator code"
+              htmlFor="totp"
+              required
+              className="mt-3"
+              hint="6-digit code from your authenticator app."
+            >
+              <Input
                 id="totp"
                 name="totp"
                 inputMode="numeric"
@@ -89,20 +99,19 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
                 placeholder="000000"
                 autoFocus
                 required
-                hint="6-digit code from your authenticator app."
-                className="font-mono text-body tracking-[0.25em]"
+                className="font-mono text-lg tracking-[0.3em]"
               />
-            </div>
+            </Field>
           )}
 
           <Button
             type="button"
-            variant="ghost"
+            variant="link"
             size="sm"
-            className="mt-2 h-auto px-0"
+            className="mt-2 h-auto p-0"
             onClick={() => setUseBackupCode((v) => !v)}
           >
-            <KeyRound className="size-3.5" aria-hidden="true" />
+            <KeyRound className="size-3.5" />
             {useBackupCode ? "Use authenticator code instead" : "Use a backup code instead"}
           </Button>
         </div>
@@ -111,7 +120,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
       <div className="flex items-center justify-between">
         <Link
           href="/forgot-password"
-          className="text-small text-ink-muted hover:text-ink hover:underline"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           Forgot password?
         </Link>

@@ -26,7 +26,7 @@ export default async function NotificationsPage() {
   const home = isStaffRole(user.systemRole) ? "/admin" : "/portal";
 
   return (
-    <main id="main" className="mx-auto max-w-3xl p-4 lg:p-8">
+    <div className="mx-auto max-w-3xl p-4 lg:p-8">
       <PageHeader
         title="Notifications"
         description="Everything KOBAEC has sent to your account."
@@ -74,6 +74,6 @@ export default async function NotificationsPage() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }

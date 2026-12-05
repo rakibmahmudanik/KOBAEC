@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Mail, Phone, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { humanizeEnum } from "@/lib/utils";
-import {
-  Container,
-  PageHeader,
-  Card,
-  EmptyState,
-  formatDate,
-  buttonClass,
-} from "@/components/kit";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { SectionHeading } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
+import { formatDate, humanizeEnum } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Executive committee",
@@ -29,6 +25,7 @@ export default async function ExecutiveCommitteePage() {
       position: true,
       title: true,
       bio: true,
+      photoUrl: true,
       publicEmail: true,
       publicPhone: true,
       termStart: true,
@@ -38,76 +35,74 @@ export default async function ExecutiveCommitteePage() {
   });
 
   return (
-    <Container className="py-12 md:py-16">
-      <div className="mb-6">
-        <Link href="/about" className="text-small text-muted-foreground hover:text-foreground">
-          ← About KOBAEC
-        </Link>
-      </div>
-
-      <PageHeader
+    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
+      <SectionHeading
+        eyebrow="Leadership"
         title="Executive committee"
         description="The committee adopts KOBAEC policy, decides membership applications referred to it, and hears complaints and appeals."
       />
 
-      <div className="mt-8">
-        {members.length === 0 ? (
-          <EmptyState
-            title="Committee not published yet"
-            description="Executive committee members will be listed here once appointed."
-            action={
-              <Link href="/about" className={buttonClass({ variant: "secondary", size: "sm" })}>
-                About KOBAEC
-              </Link>
-            }
-          />
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {members.map((member) => (
-              <Card key={member.id}>
-                <h2 className="text-h3 font-semibold">{member.user.name}</h2>
-                <p className="mt-1 text-small font-medium text-primary">
+      {members.length === 0 ? (
+        <EmptyState
+          icon={User}
+          title="Committee not published yet"
+          description="Executive committee members will be listed here once appointed."
+        />
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {members.map((member) => (
+            <Card key={member.id} className="h-full">
+              <CardContent className="p-6">
+                <div className="flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+                  <User className="size-6" aria-hidden="true" />
+                </div>
+
+                <h2 className="mt-4 font-semibold">{member.user.name}</h2>
+                <Badge variant="secondary" className="mt-1.5">
                   {member.title ?? humanizeEnum(member.position)}
-                </p>
+                </Badge>
 
                 {member.bio && (
-                  <p className="mt-3 text-small text-muted-foreground">{member.bio}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    {member.bio}
+                  </p>
                 )}
 
-                <p className="mt-4 border-t pt-3 text-caption text-muted-foreground">
-                  Term from {formatDate(member.termStart)}
-                  {member.termEnd ? ` to ${formatDate(member.termEnd)}` : " (current)"}
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Term from {formatDate(member.termStart, { month: "short", year: "numeric" })}
+                  {member.termEnd
+                    ? ` to ${formatDate(member.termEnd, { month: "short", year: "numeric" })}`
+                    : " (current)"}
                 </p>
 
                 {(member.publicEmail || member.publicPhone) && (
-                  <ul className="mt-3 space-y-1 text-small">
+                  <ul className="mt-4 space-y-1.5 border-t border-border pt-3 text-sm">
                     {member.publicEmail && (
-                      <li>
+                      <li className="flex items-center gap-2">
+                        <Mail className="size-3.5 text-muted-foreground" aria-hidden="true" />
                         <a
                           href={`mailto:${member.publicEmail}`}
-                          className="text-primary underline underline-offset-4"
+                          className="truncate hover:text-primary"
                         >
                           {member.publicEmail}
                         </a>
                       </li>
                     )}
                     {member.publicPhone && (
-                      <li>
-                        <a
-                          href={`tel:${member.publicPhone}`}
-                          className="text-muted-foreground hover:text-foreground"
-                        >
+                      <li className="flex items-center gap-2">
+                        <Phone className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                        <a href={`tel:${member.publicPhone}`} className="hover:text-primary">
                           {member.publicPhone}
                         </a>
                       </li>
                     )}
                   </ul>
                 )}
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
-    </Container>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

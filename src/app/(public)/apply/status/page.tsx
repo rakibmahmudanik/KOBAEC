@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, Search } from "lucide-react";
+import { Search, FileText } from "lucide-react";
 
 import { lookupApplicationStatus } from "@/actions/applications";
-import {
-  Button,
-  Card,
-  Container,
-  Field,
-  Notice,
-  PageHeader,
-  StatusBadge,
-  Timeline,
-  buttonClass,
-  formatDate,
-  formatDateTime,
-} from "@/components/kit";
-import { humanizeEnum } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/label";
+import { Alert } from "@/components/ui/misc";
+import { SectionHeading } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { ActivityTimeline, type TimelineItem } from "@/components/shared/activity-timeline";
+import { formatDate, humanizeEnum } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Application status",
@@ -26,6 +21,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+/** Plain-English explanation of each state, shown to the applicant. */
 const STATUS_GUIDANCE: Record<string, string> = {
   SUBMITTED:
     "Your application has been received and is queued for review by the secretariat.",
@@ -54,146 +50,140 @@ export default async function ApplicationStatusPage({
     ref && email ? await lookupApplicationStatus(ref, email) : null;
   const searched = Boolean(ref && email);
 
-  const timelineItems =
-    application?.reviews.map((review, index) => ({
+  const timeline: TimelineItem[] =
+    application?.reviews.map((review) => ({
+      id: review.id,
       title: `Moved to ${humanizeEnum(review.toStatus)}`,
-      date: formatDateTime(review.createdAt),
-      note: review.comment ?? undefined,
-      state:
-        index === 0 &&
-        application.status !== "APPROVED" &&
-        application.status !== "REJECTED"
-          ? ("current" as const)
-          : ("done" as const),
+      description: review.comment,
+      timestamp: review.createdAt,
+      tone:
+        review.toStatus === "APPROVED"
+          ? "success"
+          : review.toStatus === "REJECTED"
+            ? "danger"
+            : "default",
     })) ?? [];
 
   return (
-    <Container className="py-10 lg:py-12">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <PageHeader
-          title="Check application status"
-          description="Enter the reference number from your confirmation email together with the official email address used on the application."
-        />
+    <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:py-20">
+      <SectionHeading
+        eyebrow="Membership application"
+        title="Check your application status"
+        description="Enter the reference number from your confirmation email together with the official email address used on the application."
+      />
 
-        <Card>
+      <Card>
+        <CardContent className="p-6">
           <form method="get" className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Reference number"
-              id="ref"
-              name="ref"
-              defaultValue={ref ?? ""}
-              placeholder="APP-2026-0001"
-              required
-              className="font-mono uppercase"
-            />
+            <Field label="Reference number" htmlFor="ref" required>
+              <Input
+                id="ref"
+                name="ref"
+                defaultValue={ref ?? ""}
+                placeholder="APP-2026-0001"
+                required
+                className="font-mono uppercase"
+              />
+            </Field>
 
-            <Field
-              label="Official email address"
-              id="email"
-              name="email"
-              type="email"
-              defaultValue={email ?? ""}
-              placeholder="info@agency.com"
-              required
-            />
+            <Field label="Official email address" htmlFor="email" required>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                defaultValue={email ?? ""}
+                placeholder="info@agency.com"
+                required
+              />
+            </Field>
 
             <div className="sm:col-span-2">
               <Button type="submit">
-                <Search className="size-4" aria-hidden="true" />
+                <Search className="size-4" />
                 Check status
               </Button>
             </div>
           </form>
-        </Card>
+        </CardContent>
+      </Card>
 
-        {searched && !application && (
-          <Notice tone="warning" title="No matching application">
-            No application matches that reference number and email address. Check both
-            for typing errors — the email must match the one on the application.
-          </Notice>
-        )}
+      {searched && !application && (
+        <Alert variant="warning" className="mt-6" title="No matching application">
+          No application matches that reference number and email address. Check both for
+          typing errors — the email must be the one used on the application.
+        </Alert>
+      )}
 
-        {application && (
-          <>
-            <Card className="space-y-5">
+      {application && (
+        <>
+          <Card className="mt-6">
+            <CardContent className="p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-small text-ink-muted">
+                  <p className="font-mono text-sm text-muted-foreground">
                     {application.referenceNumber}
                   </p>
-                  <h2 className="mt-0.5 text-h2 text-ink">{application.agencyName}</h2>
-                  <p className="mt-1 text-small text-ink-muted">
-                    Submitted{" "}
-                    {application.submittedAt
-                      ? formatDate(application.submittedAt)
-                      : "—"}
+                  <h2 className="mt-0.5 text-xl font-semibold">{application.agencyName}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Submitted {formatDate(application.submittedAt)}
                   </p>
                 </div>
                 <StatusBadge status={application.status} />
               </div>
 
-              <Notice
-                tone={
+              <Alert
+                variant={
                   application.status === "APPROVED"
                     ? "success"
                     : application.status === "REJECTED"
-                      ? "danger"
+                      ? "destructive"
                       : "info"
                 }
-                title="Current stage"
+                className="mt-5"
               >
                 {STATUS_GUIDANCE[application.status] ?? "Your application is in progress."}
-              </Notice>
+              </Alert>
 
               {application.status === "APPROVED" && application.agency && (
-                <div className="rounded-md border border-border bg-surface-muted p-4">
-                  <p className="text-caption uppercase tracking-wide text-ink-muted">
+                <div className="mt-4 rounded-lg border border-border bg-muted/50 p-4">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
                     Membership ID
                   </p>
-                  <p className="mt-1 font-mono text-h3 font-semibold text-ink">
+                  <p className="mt-1 font-mono text-lg font-semibold">
                     {application.agency.membershipId}
                   </p>
-                  <div className="mt-3">
-                    <Link
-                      href="/login"
-                      className={buttonClass({ variant: "primary", size: "sm" })}
-                    >
-                      Sign in to the member portal
-                    </Link>
-                  </div>
+                  <Button asChild size="sm" className="mt-3">
+                    <Link href="/login">Sign in to the member portal</Link>
+                  </Button>
                 </div>
               )}
 
               {application.rejectionReason && (
-                <div>
-                  <p className="text-caption uppercase tracking-wide text-ink-muted">
+                <div className="mt-4">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
                     Reason
                   </p>
-                  <p className="mt-1 text-small text-ink">
-                    {application.rejectionReason}
-                  </p>
+                  <p className="mt-1 text-sm">{application.rejectionReason}</p>
                 </div>
               )}
 
               {application.decisionNote &&
                 application.status !== "REJECTED" &&
                 application.status !== "APPROVED" && (
-                  <div>
-                    <p className="text-caption uppercase tracking-wide text-ink-muted">
+                  <div className="mt-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       Note from the review team
                     </p>
-                    <p className="mt-1 text-small text-ink">
-                      {application.decisionNote}
-                    </p>
+                    <p className="mt-1 text-sm">{application.decisionNote}</p>
                   </div>
                 )}
 
               {application.interviewScheduledAt && (
-                <div>
-                  <p className="text-caption uppercase tracking-wide text-ink-muted">
+                <div className="mt-4">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
                     Interview scheduled
                   </p>
-                  <p className="mt-1 text-small text-ink">
+                  <p className="mt-1 text-sm">
                     {formatDate(application.interviewScheduledAt)}
                   </p>
                 </div>
@@ -201,11 +191,11 @@ export default async function ApplicationStatusPage({
 
               {application.status !== "APPROVED" &&
                 application.paymentStatus !== "NOT_SUBMITTED" && (
-                  <div className="rounded-md border border-border p-4">
-                    <p className="text-caption uppercase tracking-wide text-ink-muted">
+                  <div className="mt-4 rounded-lg border border-border p-4">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
                       Membership fee
                     </p>
-                    <p className="mt-1 text-small text-ink">
+                    <p className="mt-1 text-sm">
                       {application.paymentStatus === "VERIFIED"
                         ? "Your payment has been verified. No further action is needed on the fee."
                         : application.paymentStatus === "REJECTED"
@@ -213,41 +203,41 @@ export default async function ApplicationStatusPage({
                           : "Your receipt is with the secretariat for verification. Your application cannot be approved until this is confirmed."}
                     </p>
                     {application.paymentTransactionRef && (
-                      <p className="mt-1.5 font-mono text-caption text-ink-muted">
+                      <p className="mt-1.5 font-mono text-xs text-muted-foreground">
                         Reference {application.paymentTransactionRef}
                       </p>
                     )}
                     {application.paymentStatus === "REJECTED" && application.paymentNote && (
-                      <p className="mt-2 text-small text-ink">
-                        <span className="text-ink-muted">Reason: </span>
+                      <p className="mt-2 text-sm">
+                        <span className="text-muted-foreground">Reason: </span>
                         {application.paymentNote}
                       </p>
                     )}
                   </div>
                 )}
-            </Card>
+            </CardContent>
+          </Card>
 
-            <Card>
-              <h3 className="mb-4 flex items-center gap-2 text-caption font-semibold uppercase tracking-wide text-ink-muted">
+          <Card className="mt-6">
+            <CardContent className="p-6">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <FileText className="size-4" aria-hidden="true" />
                 Documents submitted ({application.documents.length})
               </h3>
 
               {application.documents.length === 0 ? (
-                <p className="text-small text-ink-muted">No documents on file.</p>
+                <p className="text-sm text-muted-foreground">No documents on file.</p>
               ) : (
-                <ul className="divide-y divide-border rounded-md border border-border">
+                <ul className="space-y-2">
                   {application.documents.map((doc) => (
                     <li
                       key={doc.id}
-                      className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-small"
+                      className="flex flex-wrap items-center gap-3 rounded-lg border border-border px-4 py-2.5 text-sm"
                     >
-                      <span className="min-w-0 flex-1 text-ink">
-                        {humanizeEnum(doc.type)}
-                      </span>
+                      <span className="min-w-0 flex-1">{humanizeEnum(doc.type)}</span>
                       <StatusBadge status={doc.status} />
                       {doc.reviewNote && (
-                        <span className="w-full text-caption text-ink-muted">
+                        <span className="w-full text-xs text-muted-foreground">
                           {doc.reviewNote}
                         </span>
                       )}
@@ -255,19 +245,21 @@ export default async function ApplicationStatusPage({
                   ))}
                 </ul>
               )}
-            </Card>
+            </CardContent>
+          </Card>
 
-            {timelineItems.length > 0 && (
-              <Card>
-                <h3 className="mb-4 text-caption font-semibold uppercase tracking-wide text-ink-muted">
+          {timeline.length > 0 && (
+            <Card className="mt-6">
+              <CardContent className="p-6">
+                <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                   Progress
                 </h3>
-                <Timeline items={timelineItems} />
-              </Card>
-            )}
-          </>
-        )}
-      </div>
-    </Container>
+                <ActivityTimeline items={timeline} />
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
   );
 }

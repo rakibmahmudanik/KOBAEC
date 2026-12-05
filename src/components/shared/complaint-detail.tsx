@@ -1,32 +1,33 @@
 import Link from "next/link";
 import {
   AlertOctagon,
-  Building2,
   Download,
-  Gavel,
   Lock,
+  Building2,
+  Gavel,
   Paperclip,
 } from "lucide-react";
 
-import {
-  Card,
-  EmptyState,
-  Facts,
-  Notice,
-  StatusBadge,
-  Timeline,
-  formatDate,
-  formatDateTime,
-} from "@/components/kit";
-import { Avatar, AvatarFallback } from "@/components/ui/misc";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Alert } from "@/components/ui/misc";
+import { Avatar, AvatarFallback } from "@/components/ui/misc";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { EmptyState } from "@/components/shared/empty-state";
 import {
-  COMPLAINT_STATE_GUIDANCE,
-  canViewEvidence,
   canViewInternalNotes,
+  canViewEvidence,
+  COMPLAINT_STATE_GUIDANCE,
   type ComplaintRole,
 } from "@/lib/complaint-access";
-import { formatBytes, humanizeEnum, initials, relativeTime } from "@/lib/utils";
+import {
+  formatDate,
+  formatDateTime,
+  formatBytes,
+  humanizeEnum,
+  initials,
+  relativeTime,
+} from "@/lib/utils";
 
 type ComplaintUpdate = {
   id: string;
@@ -75,72 +76,12 @@ export type ComplaintDetailData = {
   }[];
 };
 
-const WORKFLOW_STATES = [
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "EVIDENCE_REQUESTED",
-  "INVESTIGATION",
-  "HEARING",
-  "DECISION_PENDING",
-  "RESOLVED",
-  "DISMISSED",
-  "CLOSED",
-] as const;
-
-function buildWorkflowTimeline(
-  currentStatus: string,
-  createdAt: Date,
-  updates: ComplaintUpdate[],
-) {
-  const stageIndex = new Map<string, number>(
-    WORKFLOW_STATES.map((s, i) => [s, i]),
-  );
-  const currentIdx = stageIndex.get(currentStatus) ?? 0;
-
-  // Track timestamps observed on status transitions.
-  const reachedAt = new Map<string, Date>([["SUBMITTED", createdAt]]);
-  for (const update of updates) {
-    if (update.toStatus && !reachedAt.has(update.toStatus)) {
-      reachedAt.set(update.toStatus, update.createdAt);
-    }
-  }
-
-  return WORKFLOW_STATES.map((stage, idx) => {
-    // Keep mutually exclusive RESOLVED / DISMISSED clear on the 9-state path.
-    const isResolvedWhileDismissed =
-      stage === "RESOLVED" && currentStatus === "DISMISSED";
-    const isDismissedWhileResolved =
-      stage === "DISMISSED" &&
-      (currentStatus === "RESOLVED" ||
-        (currentStatus === "CLOSED" && reachedAt.has("RESOLVED")));
-
-    let state: "done" | "current" | "upcoming" = "upcoming";
-    if (stage === currentStatus) {
-      state = "current";
-    } else if (
-      !isResolvedWhileDismissed &&
-      !isDismissedWhileResolved &&
-      (reachedAt.has(stage) || idx < currentIdx)
-    ) {
-      state = "done";
-    }
-
-    const timestamp = reachedAt.get(stage);
-    return {
-      title: humanizeEnum(stage),
-      date: timestamp ? formatDateTime(timestamp) : undefined,
-      note:
-        stage === currentStatus
-          ? COMPLAINT_STATE_GUIDANCE[stage]
-          : undefined,
-      state,
-    };
-  });
-}
-
 /**
- * Complaint record shared across portal parties, handlers, and observers.
- * OBSERVER role never receives evidence or internal notes sections.
+ * Complaint record, rendered identically for members and staff.
+ *
+ * What differs is what is *passed in*: internal notes are filtered out by role
+ * before render, and evidence links are omitted for observers. Keeping one
+ * component means the two audiences cannot drift apart in what they are shown.
  */
 export function ComplaintDetail({
   complaint,
@@ -149,6 +90,7 @@ export function ComplaintDetail({
 }: {
   complaint: ComplaintDetailData;
   role: ComplaintRole;
+  /** Set for staff so agency names link to the member record. */
   agencyLinkBase?: string;
 }) {
   const showInternal = canViewInternalNotes(role);
@@ -158,232 +100,231 @@ export function ComplaintDetail({
     (update) => showInternal || !update.isInternal,
   );
 
-  const workflowItems = buildWorkflowTimeline(
-    complaint.status,
-    complaint.createdAt,
-    visibleUpdates,
-  );
-
   return (
-    <div className="space-y-6">
-      <Notice tone="info" title="Confidential complaint record">
-        Complaint details, party submissions, and uploaded evidence are restricted to
-        the involved parties and the KOBAEC handling team.
-      </Notice>
-
-      <Notice
-        tone={
+    <>
+      <Alert
+        variant={
           complaint.status === "RESOLVED" || complaint.status === "CLOSED"
             ? "success"
-            : "info"
+            : complaint.status === "DISMISSED"
+              ? "default"
+              : "info"
         }
+        className="mb-6"
         title={humanizeEnum(complaint.status)}
       >
         {COMPLAINT_STATE_GUIDANCE[complaint.status]}
-      </Notice>
+      </Alert>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card className="space-y-4">
-            <h2 className="flex items-center gap-2 text-h3 text-ink">
-              <AlertOctagon className="size-4 text-ink-muted" aria-hidden="true" />
-              The complaint
-            </h2>
+          {/* ── The complaint ─────────────────────────────────────────── */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertOctagon className="size-4 text-muted-foreground" aria-hidden="true" />
+                The complaint
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                {complaint.description}
+              </p>
 
-            <p className="whitespace-pre-wrap text-small leading-relaxed text-ink">
-              {complaint.description}
-            </p>
+              {complaint.requestedResolution && (
+                <div className="mt-5 rounded-lg border border-border bg-muted/40 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Resolution sought
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-sm">
+                    {complaint.requestedResolution}
+                  </p>
+                </div>
+              )}
 
-            {complaint.requestedResolution && (
-              <div className="rounded-md border border-border bg-surface-muted p-4">
-                <p className="text-caption font-semibold uppercase tracking-wide text-ink-muted">
-                  Resolution sought
-                </p>
-                <p className="mt-1 whitespace-pre-wrap text-small text-ink">
-                  {complaint.requestedResolution}
-                </p>
-              </div>
-            )}
-
-            <div className="border-t border-border pt-4">
-              <Facts
-                items={[
-                  { label: "Filed", value: formatDate(complaint.createdAt) },
-                  ...(complaint.incidentDate
-                    ? [{ label: "Incident date", value: formatDate(complaint.incidentDate) }]
-                    : []),
-                  { label: "Filed by", value: complaint.filedBy.name },
-                  ...(complaint.assignedTo
-                    ? [{ label: "Handler", value: complaint.assignedTo.name }]
-                    : []),
-                ]}
-              />
-            </div>
+              <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4 text-sm">
+                <Meta label="Filed" value={formatDate(complaint.createdAt)} />
+                {complaint.incidentDate && (
+                  <Meta label="Incident date" value={formatDate(complaint.incidentDate)} />
+                )}
+                <Meta label="Filed by" value={complaint.filedBy.name} />
+                {complaint.assignedTo && (
+                  <Meta label="Handler" value={complaint.assignedTo.name} />
+                )}
+              </dl>
+            </CardContent>
           </Card>
 
+          {/* ── Decision ──────────────────────────────────────────────── */}
           {complaint.resolution && (
-            <Card className="space-y-3 border-brand-200 dark:border-brand-800">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-h3 text-ink">
-                  <Gavel className="size-4 text-ink-muted" aria-hidden="true" />
-                  Written decision
-                </h2>
+            <Card className="border-brand-200 dark:border-brand-800">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Gavel className="size-4 text-muted-foreground" aria-hidden="true" />
+                  Decision
+                </CardTitle>
                 {complaint.resolvedAt && (
-                  <span className="text-caption text-ink-muted">
+                  <p className="text-sm text-muted-foreground">
                     Issued {formatDate(complaint.resolvedAt)}
-                  </span>
+                  </p>
                 )}
-              </div>
-              <p className="whitespace-pre-wrap text-small leading-relaxed text-ink">
-                {complaint.resolution}
-              </p>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                  {complaint.resolution}
+                </p>
+              </CardContent>
             </Card>
           )}
 
-          {/* Vertical 9-state workflow timeline */}
-          <Card className="space-y-4">
-            <h2 className="text-h3 text-ink">Workflow progress (9 stages)</h2>
-            <Timeline items={workflowItems} />
-          </Card>
+          {/* ── Timeline ──────────────────────────────────────────────── */}
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                Case history ({visibleUpdates.length})
+                {showInternal &&
+                  complaint.updates.some((u) => u.isInternal) && (
+                    <Badge variant="secondary" className="ml-2">
+                      includes internal notes
+                    </Badge>
+                  )}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {visibleUpdates.length === 0 ? (
+                <EmptyState title="No entries yet" compact />
+              ) : (
+                <ul className="space-y-4">
+                  {visibleUpdates.map((update) => (
+                    <li key={update.id} className="flex gap-3">
+                      <Avatar className="mt-0.5 size-8 shrink-0">
+                        <AvatarFallback>{initials(update.author.name)}</AvatarFallback>
+                      </Avatar>
 
-          <Card className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-h3 text-ink">
-                Case updates ({visibleUpdates.length})
-              </h2>
-              {showInternal && complaint.updates.some((u) => u.isInternal) && (
-                <Badge variant="secondary">includes internal notes</Badge>
-              )}
-            </div>
-
-            {visibleUpdates.length === 0 ? (
-              <EmptyState title="No case updates recorded yet" />
-            ) : (
-              <ul className="space-y-4">
-                {visibleUpdates.map((update) => (
-                  <li key={update.id} className="flex gap-3">
-                    <Avatar className="mt-0.5 size-8 shrink-0">
-                      <AvatarFallback>{initials(update.author.name)}</AvatarFallback>
-                    </Avatar>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="flex flex-wrap items-center gap-2 text-caption">
-                        <span className="font-medium text-ink">
-                          {update.author.name}
-                        </span>
-                        <Badge variant="neutral">
-                          {humanizeEnum(update.author.systemRole)}
-                        </Badge>
-                        {showInternal && update.isInternal && (
-                          <Badge variant="warning">
-                            <Lock className="size-3" aria-hidden="true" />
-                            Internal
+                      <div className="min-w-0 flex-1">
+                        <p className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-medium text-foreground">
+                            {update.author.name}
+                          </span>
+                          <Badge variant="neutral">
+                            {humanizeEnum(update.author.systemRole)}
                           </Badge>
-                        )}
-                        <time
-                          className="text-ink-muted"
-                          dateTime={update.createdAt.toISOString()}
-                          title={formatDateTime(update.createdAt)}
-                        >
-                          {relativeTime(update.createdAt)}
-                        </time>
-                      </p>
-
-                      {update.toStatus && (
-                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-caption">
-                          {update.fromStatus && (
-                            <>
-                              <StatusBadge status={update.fromStatus} />
-                              <span className="text-ink-muted">→</span>
-                            </>
+                          {update.isInternal && (
+                            <Badge variant="warning">
+                              <Lock className="size-3" aria-hidden="true" />
+                              Internal
+                            </Badge>
                           )}
-                          <StatusBadge status={update.toStatus} />
+                          <time
+                            className="text-muted-foreground"
+                            dateTime={update.createdAt.toISOString()}
+                            title={formatDateTime(update.createdAt)}
+                          >
+                            {relativeTime(update.createdAt)}
+                          </time>
                         </p>
-                      )}
 
-                      <div
-                        className={
-                          update.isInternal
-                            ? "mt-2 whitespace-pre-wrap rounded-md border border-warning bg-warning-soft p-3 text-small text-warning-ink"
-                            : "mt-2 whitespace-pre-wrap rounded-md border border-border bg-surface p-3 text-small text-ink"
-                        }
-                      >
-                        {update.note}
+                        {update.toStatus && (
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                            {update.fromStatus && (
+                              <>
+                                <StatusBadge status={update.fromStatus} showIcon={false} />
+                                <span className="text-muted-foreground">→</span>
+                              </>
+                            )}
+                            <StatusBadge status={update.toStatus} showIcon={false} />
+                          </p>
+                        )}
+
+                        <div
+                          className={
+                            update.isInternal
+                              ? "mt-2 whitespace-pre-wrap rounded-lg border border-amber-200 bg-amber-50/60 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/30"
+                              : "mt-2 whitespace-pre-wrap rounded-lg border border-border bg-card p-3 text-sm"
+                          }
+                        >
+                          {update.note}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
           </Card>
         </div>
 
+        {/* ── Sidebar ───────────────────────────────────────────────────── */}
         <div className="space-y-6">
-          <Card className="space-y-4">
-            <h2 className="flex items-center gap-2 text-h3 text-ink">
-              <Building2 className="size-4 text-ink-muted" aria-hidden="true" />
-              Parties
-            </h2>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="size-4 text-muted-foreground" aria-hidden="true" />
+                Parties
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="space-y-4 text-sm">
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Complainant
+                  </dt>
+                  <dd className="mt-0.5">
+                    <PartyName
+                      agency={complaint.complainantAgency}
+                      fallback="KOBAEC secretariat"
+                      linkBase={agencyLinkBase}
+                    />
+                  </dd>
+                </div>
 
-            <dl className="space-y-4 text-small">
-              <div>
-                <dt className="text-caption uppercase tracking-wide text-ink-muted">
-                  Complainant
-                </dt>
-                <dd className="mt-0.5 text-ink">
-                  <PartyName
-                    agency={complaint.complainantAgency}
-                    fallback="KOBAEC secretariat"
-                    linkBase={agencyLinkBase}
-                  />
-                </dd>
-              </div>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Respondent
+                  </dt>
+                  <dd className="mt-0.5">
+                    <PartyName
+                      agency={complaint.respondentAgency}
+                      fallback={complaint.respondentName ?? "Not specified"}
+                      linkBase={agencyLinkBase}
+                    />
+                    {!complaint.respondentAgency && complaint.respondentName && (
+                      <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+                        Not a KOBAEC member — the association has no authority to sanction
+                        this party.
+                      </span>
+                    )}
+                  </dd>
+                </div>
 
-              <div>
-                <dt className="text-caption uppercase tracking-wide text-ink-muted">
-                  Respondent
-                </dt>
-                <dd className="mt-0.5 text-ink">
-                  <PartyName
-                    agency={complaint.respondentAgency}
-                    fallback={complaint.respondentName ?? "Not specified"}
-                    linkBase={agencyLinkBase}
-                  />
-                  {!complaint.respondentAgency && complaint.respondentName && (
-                    <span className="mt-1 block text-caption text-warning-ink">
-                      Not a KOBAEC member — the association has no authority to sanction
-                      this party.
-                    </span>
-                  )}
-                </dd>
-              </div>
-
-              <div>
-                <dt className="text-caption uppercase tracking-wide text-ink-muted">
-                  Category & severity
-                </dt>
-                <dd className="mt-1 flex flex-wrap gap-1.5">
-                  <Badge variant="outline">{humanizeEnum(complaint.category)}</Badge>
-                  <StatusBadge status={complaint.severity} />
-                </dd>
-              </div>
-            </dl>
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Category
+                  </dt>
+                  <dd className="mt-1 flex flex-wrap gap-1.5">
+                    <Badge variant="outline">{humanizeEnum(complaint.category)}</Badge>
+                    <StatusBadge status={complaint.severity} showIcon={false} />
+                  </dd>
+                </div>
+              </dl>
+            </CardContent>
           </Card>
 
-          {/* Evidence card is hidden entirely from OBSERVER accounts. */}
+          {/* ── Evidence (omitted for OBSERVER accounts) ─────────────────── */}
           {showEvidence && (
-            <Card className="space-y-4">
-              <h2 className="flex items-center gap-2 text-h3 text-ink">
-                <Paperclip className="size-4 text-ink-muted" aria-hidden="true" />
-                Evidence ({complaint.evidence.length})
-              </h2>
-
-              {complaint.evidence.length === 0 ? (
-                <p className="text-small text-ink-muted">
-                  No evidence has been attached.
-                </p>
-              ) : (
-                <>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Paperclip className="size-4 text-muted-foreground" aria-hidden="true" />
+                  Evidence ({complaint.evidence.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {complaint.evidence.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No evidence has been attached.
+                  </p>
+                ) : (
                   <ul className="space-y-2">
                     {complaint.evidence.map((file) => (
                       <li key={file.id}>
@@ -391,17 +332,15 @@ export function ComplaintDetail({
                           href={`/api/files/${file.fileKey}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2 text-small hover:bg-surface-muted"
+                          className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent"
                         >
                           <Download
-                            className="size-4 shrink-0 text-ink-muted"
+                            className="size-4 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-ink">
-                              {file.fileName}
-                            </span>
-                            <span className="text-caption text-ink-muted">
+                            <span className="block truncate">{file.fileName}</span>
+                            <span className="text-xs text-muted-foreground">
                               {formatBytes(file.fileSize)} · {formatDate(file.createdAt)}
                             </span>
                           </span>
@@ -409,46 +348,52 @@ export function ComplaintDetail({
                       </li>
                     ))}
                   </ul>
-                  <p className="text-caption text-ink-muted">
+                )}
+
+                {complaint.evidence.length > 0 && (
+                  <p className="mt-3 text-xs text-muted-foreground">
                     Downloads are recorded against your account in the audit log.
                   </p>
-                </>
-              )}
+                )}
+              </CardContent>
             </Card>
           )}
 
+          {/* ── Disciplinary outcome ───────────────────────────────────── */}
           {complaint.disciplinaryActions.length > 0 && (
-            <Card className="space-y-3 border-danger">
-              <h2 className="flex items-center gap-2 text-h3 text-ink">
-                <Gavel className="size-4 text-ink-muted" aria-hidden="true" />
-                Disciplinary action
-              </h2>
-
-              <ul className="space-y-3">
-                {complaint.disciplinaryActions.map((action) => (
-                  <li key={action.id}>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <StatusBadge status={action.type} />
-                      <StatusBadge status={action.status} />
-                    </div>
-                    <p className="mt-1 text-small font-medium text-ink">
-                      {action.violation}
-                    </p>
-                    <p className="text-caption text-ink-muted">
-                      <span className="font-mono">{action.referenceNumber}</span> ·{" "}
-                      {formatDate(action.effectiveFrom)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <p className="border-t border-border pt-3 text-caption text-ink-muted">
-                Disciplinary records are permanent and retained after closure.
-              </p>
+            <Card className="border-red-200 dark:border-red-900">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Gavel className="size-4 text-muted-foreground" aria-hidden="true" />
+                  Disciplinary action
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  {complaint.disciplinaryActions.map((action) => (
+                    <li key={action.id}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge status={action.type} />
+                        <StatusBadge status={action.status} showIcon={false} />
+                      </div>
+                      <p className="mt-1 text-sm font-medium">{action.violation}</p>
+                      <p className="text-xs text-muted-foreground">
+                        <span className="font-mono">{action.referenceNumber}</span> ·{" "}
+                        {formatDate(action.effectiveFrom)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                  Disciplinary records are permanent and are retained after this complaint
+                  is closed.
+                </p>
+              </CardContent>
             </Card>
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -466,20 +411,26 @@ function PartyName({
   const body = (
     <>
       <span className="block font-medium">{agency.name}</span>
-      <span className="block font-mono text-caption text-ink-muted">
+      <span className="block font-mono text-xs text-muted-foreground">
         {agency.membershipId}
       </span>
     </>
   );
 
   return linkBase ? (
-    <Link
-      href={`${linkBase}/${agency.id}`}
-      className="block hover:text-brand-700 dark:hover:text-brand-300"
-    >
+    <Link href={`${linkBase}/${agency.id}`} className="block hover:text-primary">
       {body}
     </Link>
   ) : (
     <span className="block">{body}</span>
+  );
+}
+
+function Meta({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value}</dd>
+    </div>
   );
 }

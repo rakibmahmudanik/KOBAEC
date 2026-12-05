@@ -1,20 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FileCheck2, Info } from "lucide-react";
 
 import { ApplicationForm } from "@/app/(public)/apply/application-form";
-import {
-  Card,
-  Container,
-  Facts,
-  Notice,
-  PageHeader,
-  buttonClass,
-} from "@/components/kit";
-import {
-  getOrgProfile,
-  getSettings,
-  isPaymentInstructionsConfigured,
-} from "@/lib/settings";
+import { SectionHeading } from "@/components/shared/page-header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
+import { getSettings, getOrgProfile, isPaymentInstructionsConfigured } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { policyPdfUrl } from "@/lib/policy-pdf";
 import { formatCurrency } from "@/lib/utils";
@@ -53,94 +46,106 @@ export default async function ApplyPage() {
     typeof paymentRow?.value === "string" ? paymentRow.value : "";
   const paymentConfigured = isPaymentInstructionsConfigured(rawPaymentInstructions);
 
-  const fee = settings["membership.feeAmount"] as number;
-  const currency = settings["membership.currency"] as string;
-  const durationMonths = settings["membership.durationMonths"] as number;
-
   return (
-    <Container className="py-10 lg:py-12">
-      <div className="mx-auto max-w-3xl">
-        <PageHeader
-          title="Apply to join KOBAEC"
-          description="Complete all six steps below. Applications are reviewed against documentation, business standing and conduct history."
-          actions={
-            <Link
-              href="/apply/status"
-              className={buttonClass({ variant: "secondary", size: "sm" })}
-            >
-              Check application status
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:py-16">
+      <SectionHeading
+        eyebrow="Membership application"
+        title="Apply to join KOBAEC"
+        description="Complete every section below. Applications are reviewed against documentation, business standing and conduct history — incomplete submissions delay the process."
+      />
+
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <FactCard
+          label="Annual membership fee"
+          value={formatCurrency(
+            settings["membership.feeAmount"] as number,
+            settings["membership.currency"] as string,
+          )}
+          hint="Payable with this application"
+        />
+        <FactCard
+          label="Membership term"
+          value={`${settings["membership.durationMonths"]} months`}
+          hint="Renewable"
+        />
+        <FactCard label="Typical review time" value="2–4 weeks" hint="From submission" />
+      </div>
+
+      <Alert variant="info" className="mb-8" title="Before you start">
+        <ul className="mt-1.5 space-y-1 text-sm">
+          <li>
+            Have digital copies ready: trade licence and owner NID are mandatory; TIN
+            certificate, company registration, passport and office photographs strengthen
+            the application.
+          </li>
+          <li>
+            Pay the membership fee before you submit, and have the receipt ready to
+            upload. Applications without a verifiable receipt cannot be approved.
+          </li>
+          <li>
+            Use the agency&apos;s official email address. Approval notices, the membership ID
+            and portal access all go to it.
+          </li>
+          <li>
+            By applying you agree to be bound by KOBAEC policies.{" "}
+            <Link href="/policies" className="font-medium underline underline-offset-2">
+              Read them first
             </Link>
-          }
-        />
+            .
+          </li>
+        </ul>
+      </Alert>
 
-        <div className="mb-8 space-y-6">
-          <Facts
-            items={[
-              {
-                label: "Annual membership fee",
-                value: formatCurrency(fee, currency),
-              },
-              {
-                label: "Membership term",
-                value: `${durationMonths} months (renewable)`,
-              },
-              {
-                label: "Typical review time",
-                value: "2 to 4 weeks from submission",
-              },
-            ]}
-          />
+      <ApplicationForm
+        fee={settings["membership.feeAmount"] as number}
+        currency={settings["membership.currency"] as string}
+        paymentInstructions={paymentConfigured ? rawPaymentInstructions : null}
+        secretariatEmail={org.email}
+        rulesPdfUrl={
+          rules?.pdfFileKey
+            ? policyPdfUrl(rules.pdfFileKey)
+            : "/policies/rules-and-regulations"
+        }
+        rulesVersion={rules?.version ?? null}
+      />
 
-          <Notice tone="info" title="Before you start">
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-small">
-              <li>
-                Prepare digital copies of your trade licence and owner NID (mandatory), plus
-                any optional company registration, TIN, passport, and office photos (4 MB
-                total upload limit).
-              </li>
-              <li>
-                Pay the membership fee before submitting and keep a readable receipt
-                showing the transaction ID.
-              </li>
-              <li>
-                Use the agency&apos;s official email address for portal access and notices.{" "}
-                <Link href="/policies" className="font-medium underline underline-offset-2">
-                  Read KOBAEC policies first
-                </Link>
-                .
-              </li>
-            </ul>
-          </Notice>
-        </div>
-
-        <ApplicationForm
-          fee={fee}
-          currency={currency}
-          paymentInstructions={paymentConfigured ? rawPaymentInstructions : null}
-          secretariatEmail={org.email}
-          rulesPdfUrl={
-            rules?.pdfFileKey
-              ? policyPdfUrl(rules.pdfFileKey)
-              : "/policies/rules-and-regulations"
-          }
-          rulesVersion={rules?.version ?? null}
-        />
-
-        <Card className="mt-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <p className="text-body font-medium text-ink">Already applied?</p>
-            <p className="mt-0.5 text-small text-ink-muted">
+      <Card className="mt-8 border-dashed">
+        <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
+          <FileCheck2 className="size-7 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="font-medium">Already applied?</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
               Track your application with the reference number sent to your email.
             </p>
           </div>
-          <Link
-            href="/apply/status"
-            className={buttonClass({ variant: "secondary" })}
-          >
-            Check application status
-          </Link>
-        </Card>
-      </div>
-    </Container>
+          <Button asChild variant="outline">
+            <Link href="/apply/status">Check application status</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function FactCard({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+        <p className="mt-1 text-lg font-semibold">{value}</p>
+        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+          <Info className="size-3" aria-hidden="true" />
+          {hint}
+        </p>
+      </CardContent>
+    </Card>
   );
 }

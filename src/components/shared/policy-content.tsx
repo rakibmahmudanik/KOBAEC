@@ -1,24 +1,4 @@
-import { cn, slugify } from "@/lib/utils";
-
-/**
- * Extracts level-2 headings (##) from policy text to build a section index.
- */
-export function extractPolicySections(source: string): { id: string; title: string }[] {
-  const seen = new Map<string, number>();
-  const sections: { id: string; title: string }[] = [];
-
-  for (const raw of source.replace(/\r\n/g, "\n").split("\n")) {
-    const match = raw.trim().match(/^##\s+(.*)$/);
-    if (!match) continue;
-    const title = match[1].trim();
-    const base = slugify(title) || "section";
-    const count = (seen.get(base) ?? 0) + 1;
-    seen.set(base, count);
-    sections.push({ id: count === 1 ? base : `${base}-${count}`, title });
-  }
-
-  return sections;
-}
+import { cn } from "@/lib/utils";
 
 /**
  * Renders stored policy and announcement text.
@@ -36,25 +16,13 @@ export function PolicyContent({
   className?: string;
 }) {
   const blocks = parseBlocks(content);
-  const seenHeadingIds = new Map<string, number>();
-
-  const nextHeadingId = (title: string) => {
-    const base = slugify(title) || "section";
-    const count = (seenHeadingIds.get(base) ?? 0) + 1;
-    seenHeadingIds.set(base, count);
-    return count === 1 ? base : `${base}-${count}`;
-  };
 
   return (
     <div className={cn("prose-kobaec", className)}>
       {blocks.map((block, i) => {
         switch (block.type) {
           case "h2":
-            return (
-              <h2 key={i} id={nextHeadingId(block.text)} className="scroll-mt-24">
-                {renderInline(block.text)}
-              </h2>
-            );
+            return <h2 key={i}>{renderInline(block.text)}</h2>;
           case "h3":
             return <h3 key={i}>{renderInline(block.text)}</h3>;
           case "ul":

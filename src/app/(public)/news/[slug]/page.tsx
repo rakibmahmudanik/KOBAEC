@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, Paperclip, Download } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
+import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
-import { formatBytes, humanizeEnum } from "@/lib/utils";
-import { Container, StatusBadge, formatDate } from "@/components/kit";
+import { formatDate, humanizeEnum, formatBytes } from "@/lib/utils";
 
 export const revalidate = 300;
 
@@ -60,66 +62,69 @@ export default async function NewsArticlePage({
   if (!item) notFound();
 
   return (
-    <Container className="py-12 md:py-16">
-      <article className="max-w-reading">
-        <div className="mb-6">
-          <Link href="/news" className="text-small text-muted-foreground hover:text-foreground">
-            ← All announcements
-          </Link>
-        </div>
+    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
+      <Link
+        href="/news"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        All announcements
+      </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={item.priority} />
-          <span className="text-caption text-muted-foreground">
-            {humanizeEnum(item.category)}
-          </span>
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={item.priority} />
+        <Badge variant="outline">{humanizeEnum(item.category)}</Badge>
+      </div>
 
-        <h1 className="mt-3 text-h1 font-semibold">{item.title}</h1>
+      <h1 className="mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+        {item.title}
+      </h1>
 
-        <p className="mt-3 text-small text-muted-foreground">
-          Published{" "}
-          {item.publishedAt && (
-            <time dateTime={item.publishedAt.toISOString()}>
-              {formatDate(item.publishedAt)}
-            </time>
-          )}
-          {item.author && ` · ${item.author.name}`}
+      <p className="mt-3 text-sm text-muted-foreground">
+        Published{" "}
+        <time dateTime={item.publishedAt?.toISOString()}>
+          {formatDate(item.publishedAt)}
+        </time>
+        {item.author && <> · {item.author.name}</>}
+      </p>
+
+      {item.summary && (
+        <p className="mt-5 border-l-2 border-brand-300 pl-4 text-base leading-relaxed text-muted-foreground dark:border-brand-700">
+          {item.summary}
         </p>
+      )}
 
-        {item.summary && (
-          <p className="mt-6 border-l-2 border-primary pl-4 text-body text-muted-foreground">
-            {item.summary}
-          </p>
-        )}
+      <div className="mt-8">
+        <PolicyContent content={item.content} />
+      </div>
 
-        <div className="mt-8">
-          <PolicyContent content={item.content} />
-        </div>
+      {item.attachments.length > 0 && (
+        <section className="mt-10 border-t border-border pt-6">
+          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            <Paperclip className="size-4" aria-hidden="true" />
+            Attachments
+          </h2>
 
-        {item.attachments.length > 0 && (
-          <section className="mt-10 border-t pt-6">
-            <h2 className="text-h3 font-semibold">Attachments</h2>
-            <ul className="mt-3 divide-y rounded-card border bg-card">
-              {item.attachments.map((file) => (
-                <li key={file.id}>
-                  <a
-                    href={`/api/files/${file.fileKey}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-3 px-4 py-3 text-small transition-colors duration-[120ms] hover:bg-accent"
-                  >
-                    <span className="min-w-0 truncate font-medium">{file.fileName}</span>
-                    <span className="shrink-0 text-caption text-muted-foreground">
-                      {formatBytes(file.fileSize)}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </article>
-    </Container>
+          <ul className="mt-3 space-y-2">
+            {item.attachments.map((file) => (
+              <li key={file.id}>
+                <a
+                  href={`/api/files/${file.fileKey}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm hover:bg-accent"
+                >
+                  <Download className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{file.fileName}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {formatBytes(file.fileSize)}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
   );
 }

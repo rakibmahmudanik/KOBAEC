@@ -1,30 +1,40 @@
 import Link from "next/link";
+import {
+  ShieldCheck,
+  Users,
+  ScrollText,
+  Scale,
+  ArrowRight,
+  Building2,
+  GraduationCap,
+  FileCheck2,
+  Gavel,
+  MapPin,
+} from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { getSettings } from "@/lib/settings";
-import { formatCurrency, humanizeEnum } from "@/lib/utils";
-import {
-  HomeHero,
-  Accountability,
-  JoinSteps,
-  Section,
-  StatusBadge,
-  formatDate,
-  buttonClass,
-} from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { SectionHeading } from "@/components/shared/page-header";
+import { EmptyState } from "@/components/shared/empty-state";
+import { formatDate, humanizeEnum } from "@/lib/utils";
 
 // Homepage figures change when membership changes, not per request.
 export const revalidate = 300;
 
 export default async function HomePage() {
   const [
+    totalMembers,
     activeMembers,
     cities,
     latestMembers,
     latestNews,
     publicPolicies,
-    settings,
+    executives,
   ] = await Promise.all([
+    prisma.agency.count({ where: { deletedAt: null, membershipId: { not: null } } }),
     prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
     prisma.agency.findMany({
       where: { deletedAt: null, status: "ACTIVE" },
@@ -46,6 +56,8 @@ export default async function HomePage() {
         city: true,
         membershipId: true,
         standingStatus: true,
+        memberSince: true,
+        logoUrl: true,
       },
     }),
     prisma.announcement.findMany({
@@ -60,7 +72,9 @@ export default async function HomePage() {
         id: true,
         slug: true,
         title: true,
+        summary: true,
         category: true,
+        priority: true,
         publishedAt: true,
       },
     }),
@@ -77,144 +91,448 @@ export default async function HomePage() {
         slug: true,
         title: true,
         category: true,
+        summary: true,
       },
     }),
-    getSettings([
-      "membership.feeAmount",
-      "membership.currency",
-      "features.minPublicMemberCounter",
-    ]),
+    prisma.executivePosition.findMany({
+      where: { isActive: true, deletedAt: null },
+      orderBy: { displayOrder: "asc" },
+      take: 4,
+      select: {
+        id: true,
+        position: true,
+        title: true,
+        photoUrl: true,
+        user: { select: { name: true } },
+      },
+    }),
   ]);
-
-  const fee = formatCurrency(
-    settings["membership.feeAmount"] as number,
-    settings["membership.currency"] as string,
-  );
-  const minCounter = Number(settings["features.minPublicMemberCounter"] ?? 10);
-  const showCounters = activeMembers >= minCounter;
-  const showMembers = latestMembers.length >= 3;
-  const showNews = latestNews.length > 0;
-  const showPolicies = publicPolicies.length > 0;
 
   return (
     <>
-      <HomeHero />
+      {/* ── Hero ───────────────────────────────────────────────────────── */}
+      <section className="relative overflow-hidden border-b border-border bg-brand-900 text-white">
+        <div
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
+            backgroundSize: "32px 32px",
+          }}
+          aria-hidden="true"
+        />
 
-      <Accountability />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+          <div className="max-w-3xl">
+            <Badge variant="outline" className="border-white/25 bg-white/10 text-white">
+              <ShieldCheck className="size-3" aria-hidden="true" />
+              Association of verified education consultancies
+            </Badge>
 
-      {showCounters && (
-        <Section title="Registry overview">
-          <dl className="grid gap-6 border-y py-6 sm:grid-cols-3">
-            <div>
-              <dt className="text-small text-muted-foreground">Active member agencies</dt>
-              <dd className="mt-1 text-h1 font-semibold tabular-nums">{activeMembers}</dd>
-            </div>
-            {cities.length > 0 && (
-              <div>
-                <dt className="text-small text-muted-foreground">Cities covered</dt>
-                <dd className="mt-1 text-h1 font-semibold tabular-nums">{cities.length}</dd>
-              </div>
-            )}
-            {publicPolicies.length > 0 && (
-              <div>
-                <dt className="text-small text-muted-foreground">Published policies</dt>
-                <dd className="mt-1 text-h1 font-semibold tabular-nums">{publicPolicies.length}</dd>
-              </div>
-            )}
-          </dl>
-        </Section>
-      )}
+            <h1 className="mt-5 text-3xl font-bold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">
+              Building trust, ethics and professional standards in Bangladesh–Korea
+              education consultancy
+            </h1>
 
-      {showMembers && (
-        <Section
-          title="Listed member agencies"
-          action={
-            <Link href="/members" className={buttonClass({ variant: "ghost", size: "sm" })}>
-              Browse directory
-            </Link>
-          }
-        >
-          <ul className="divide-y rounded-card border bg-card">
-            {latestMembers.map((agency) => (
-              <li key={agency.id}>
-                <Link
-                  href={`/members/${agency.slug}`}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-[120ms] hover:bg-accent md:px-5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-body font-medium">{agency.name}</p>
-                    <p className="text-small text-muted-foreground">
-                      <span className="font-mono">{agency.membershipId}</span> · {agency.city}
-                    </p>
-                  </div>
-                  <StatusBadge status={agency.standingStatus} />
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-brand-100 sm:text-lg">
+              KOBAEC brings Bangladeshi consultancy agencies working on Korean
+              university admission and visa processing under one set of published
+              standards — with verified membership, enforced policies and a formal
+              complaints process students and universities can rely on.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" className="bg-white text-brand-900 hover:bg-brand-50">
+                <Link href="/members">
+                  <Building2 className="size-4" />
+                  View KOBAEC members
                 </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link href="/verify">
+                  <ShieldCheck className="size-4" />
+                  Verify an agency
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="ghost"
+                className="text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link href="/apply">
+                  Apply for membership
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+            </div>
+          </div>
 
-      {(showNews || showPolicies) && (
-        <Section muted>
-          <div className={showNews && showPolicies ? "grid gap-10 lg:grid-cols-2" : "max-w-reading"}>
-            {showNews && (
-              <div>
-                <div className="mb-4 flex items-baseline justify-between gap-3">
-                  <h2 className="text-h2 font-semibold">Latest notices</h2>
-                  <Link href="/news" className="text-small text-primary underline underline-offset-4">
-                    All news
-                  </Link>
-                </div>
-                <ul className="divide-y rounded-card border bg-card">
-                  {latestNews.map((item) => (
-                    <li key={item.id}>
-                      <Link
-                        href={`/news/${item.slug}`}
-                        className="block px-4 py-3.5 transition-colors duration-[120ms] hover:bg-accent"
-                      >
-                        <p className="text-body font-medium">{item.title}</p>
-                        <p className="mt-1 text-caption text-muted-foreground">
-                          {humanizeEnum(item.category)}
-                          {item.publishedAt && ` · ${formatDate(item.publishedAt)}`}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          {/* Live association figures */}
+          <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/15 bg-white/10 sm:grid-cols-4">
+            <HeroStat label="Member agencies" value={totalMembers} />
+            <HeroStat label="Active members" value={activeMembers} />
+            <HeroStat label="Cities covered" value={cities.length} />
+            <HeroStat label="Published policies" value={publicPolicies.length} />
+          </dl>
+        </div>
+      </section>
 
-            {showPolicies && (
-              <div>
-                <div className="mb-4 flex items-baseline justify-between gap-3">
-                  <h2 className="text-h2 font-semibold">Published policies</h2>
-                  <Link href="/policies" className="text-small text-primary underline underline-offset-4">
-                    All policies
+      {/* ── Why KOBAEC exists ──────────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+        <SectionHeading
+          eyebrow="Why KOBAEC exists"
+          title="Study-abroad decisions deserve accountable agencies"
+          description="Students and their families commit years of savings on the strength of an agency's word. KOBAEC exists so that word can be checked — and so that agencies who break it face consequences."
+        />
+
+        <div className="grid gap-5 md:grid-cols-3">
+          <ValueCard
+            icon={ScrollText}
+            title="Published standards"
+            body="Every member agency accepts a written code of conduct, recruitment policy and advertising policy. Each acceptance is recorded against the exact policy version, with a timestamp."
+          />
+          <ValueCard
+            icon={ShieldCheck}
+            title="Verifiable membership"
+            body="Any student, parent or university can confirm an agency's membership ID, current status and good-standing in seconds — before any money changes hands."
+          />
+          <ValueCard
+            icon={Gavel}
+            title="Real consequences"
+            body="Complaints follow a formal process: investigation, evidence, hearing, decision. Outcomes range from a notice to suspension or termination of membership, and are permanently recorded."
+          />
+        </div>
+      </section>
+
+      {/* ── Member directory preview ───────────────────────────────────── */}
+      <section className="border-y border-border bg-muted/40">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+          <SectionHeading
+            eyebrow="Member agencies"
+            title="Verified members of KOBAEC"
+            description="Each listing is maintained by the agency and validated by the KOBAEC secretariat. Status shown is current."
+          />
+
+          {latestMembers.length === 0 ? (
+            <EmptyState
+              icon={Building2}
+              title="The public directory is not populated yet"
+              description="Member agencies appear here once their applications are approved and they opt into public listing."
+              action={
+                <Button asChild size="sm">
+                  <Link href="/apply">Apply for membership</Link>
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {latestMembers.map((agency) => (
+                  <Link key={agency.id} href={`/members/${agency.slug}`} className="group">
+                    <Card className="h-full transition-shadow group-hover:shadow-md">
+                      <CardContent className="p-5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold group-hover:text-primary">
+                              {agency.name}
+                            </p>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                              <MapPin className="size-3" aria-hidden="true" />
+                              {agency.city}
+                            </p>
+                          </div>
+                          <StatusBadge status={agency.standingStatus} showIcon={false} />
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+                          <span className="font-mono text-muted-foreground">
+                            {agency.membershipId}
+                          </span>
+                          <span className="text-muted-foreground">
+                            Member since {agency.memberSince?.getFullYear() ?? "—"}
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </Link>
-                </div>
-                <ul className="divide-y rounded-card border bg-card">
-                  {publicPolicies.map((policy) => (
-                    <li key={policy.id}>
-                      <Link
-                        href={`/policies/${policy.slug}`}
-                        className="block px-4 py-3.5 transition-colors duration-[120ms] hover:bg-accent"
-                      >
-                        <p className="text-body font-medium">{policy.title}</p>
-                        <p className="mt-1 text-caption text-muted-foreground">
-                          {humanizeEnum(policy.category)}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                ))}
               </div>
+
+              <div className="mt-8 text-center">
+                <Button asChild variant="outline">
+                  <Link href="/members">
+                    Browse the full directory
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* ── News + policies ────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="grid gap-10 lg:grid-cols-2">
+          <div>
+            <div className="mb-5 flex items-end justify-between">
+              <h2 className="text-xl font-semibold tracking-tight">Latest news & notices</h2>
+              <Link
+                href="/news"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                All news
+              </Link>
+            </div>
+
+            {latestNews.length === 0 ? (
+              <EmptyState title="No public notices yet" compact />
+            ) : (
+              <ul className="space-y-3">
+                {latestNews.map((item) => (
+                  <li key={item.id}>
+                    <Link href={`/news/${item.slug}`} className="group block">
+                      <Card className="transition-shadow group-hover:shadow-md">
+                        <CardContent className="p-4">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusBadge status={item.priority} />
+                            <Badge variant="outline">{humanizeEnum(item.category)}</Badge>
+                            <span className="ml-auto text-xs text-muted-foreground">
+                              {formatDate(item.publishedAt)}
+                            </span>
+                          </div>
+                          <p className="mt-2 font-medium leading-snug group-hover:text-primary">
+                            {item.title}
+                          </p>
+                          {item.summary && (
+                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                              {item.summary}
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-        </Section>
+
+          <div>
+            <div className="mb-5 flex items-end justify-between">
+              <h2 className="text-xl font-semibold tracking-tight">Core policies</h2>
+              <Link
+                href="/policies"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                All policies
+              </Link>
+            </div>
+
+            {publicPolicies.length === 0 ? (
+              <EmptyState title="No published policies yet" compact />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {publicPolicies.map((policy) => (
+                  <li key={policy.id}>
+                    <Link href={`/policies/${policy.slug}`} className="group block h-full">
+                      <Card className="h-full transition-shadow group-hover:shadow-md">
+                        <CardContent className="p-4">
+                          <Scale
+                            className="mb-2 size-4 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <p className="text-sm font-medium leading-snug group-hover:text-primary">
+                            {policy.title}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {humanizeEnum(policy.category)}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Executive committee ────────────────────────────────────────── */}
+      {executives.length > 0 && (
+        <section className="border-y border-border bg-muted/40">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+            <SectionHeading
+              eyebrow="Leadership"
+              title="Executive committee"
+              description="The elected committee responsible for policy, membership decisions and disciplinary matters."
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {executives.map((exec) => (
+                <Card key={exec.id}>
+                  <CardContent className="p-5 text-center">
+                    <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+                      <Users className="size-6" aria-hidden="true" />
+                    </div>
+                    <p className="font-medium">{exec.user.name}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {exec.title ?? humanizeEnum(exec.position)}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-8 text-center">
+              <Button asChild variant="outline" size="sm">
+                <Link href="/executive-committee">Meet the full committee</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
       )}
 
-      <JoinSteps fee={fee} reviewTime="2–4 weeks" />
+      {/* ── Membership CTA ─────────────────────────────────────────────── */}
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+        <Card className="overflow-hidden border-brand-200 dark:border-brand-800">
+          <div className="grid lg:grid-cols-5">
+            <div className="p-8 lg:col-span-3 lg:p-10">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Apply for KOBAEC membership
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                Membership is open to registered Bangladeshi education consultancy
+                agencies working on Korean admissions and visa processing. Applications
+                are reviewed against documentation, business standing and conduct
+                history before approval.
+              </p>
+
+              <ol className="mt-6 space-y-3">
+                <ApplyStep
+                  n={1}
+                  icon={FileCheck2}
+                  title="Submit the application"
+                  body="Company details, owner information and supporting documents — trade licence, TIN, company registration and owner identification."
+                />
+                <ApplyStep
+                  n={2}
+                  icon={GraduationCap}
+                  title="Review and interview"
+                  body="The secretariat verifies documents. Applicants may be asked for clarification or invited to an interview with the executive committee."
+                />
+                <ApplyStep
+                  n={3}
+                  icon={ShieldCheck}
+                  title="Approval and onboarding"
+                  body="On approval you receive a membership ID, a public directory listing, a downloadable certificate and access to the member portal."
+                />
+              </ol>
+
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Button asChild>
+                  <Link href="/apply">
+                    Start an application
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/policies">Read the standards first</Link>
+                </Button>
+              </div>
+            </div>
+
+            <div className="hidden bg-brand-900 p-10 text-brand-50 lg:col-span-2 lg:block">
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">
+                What membership provides
+              </p>
+              <ul className="mt-4 space-y-3 text-sm">
+                {[
+                  "Public verification page students and universities can check",
+                  "Listing in the official KOBAEC member directory",
+                  "Digital membership certificate with QR verification",
+                  "Access to the member portal, policies and document library",
+                  "Participation in meetings, voting and association decisions",
+                  "Recourse through the formal complaints process",
+                ].map((item) => (
+                  <li key={item} className="flex gap-2.5">
+                    <ShieldCheck
+                      className="mt-0.5 size-4 shrink-0 text-brand-300"
+                      aria-hidden="true"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Card>
+      </section>
     </>
+  );
+}
+
+function HeroStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-brand-900 p-5">
+      <dt className="text-xs uppercase tracking-wide text-brand-300">{label}</dt>
+      <dd className="mt-1 text-3xl font-bold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+function ValueCard({
+  icon: Icon,
+  title,
+  body,
+}: {
+  icon: React.ElementType;
+  title: string;
+  body: string;
+}) {
+  return (
+    <Card className="h-full">
+      <CardContent className="p-6">
+        <span className="mb-4 inline-flex rounded-lg bg-brand-100 p-2.5 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <h3 className="font-semibold">{title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ApplyStep({
+  n,
+  icon: Icon,
+  title,
+  body,
+}: {
+  n: number;
+  icon: React.ElementType;
+  title: string;
+  body: string;
+}) {
+  return (
+    <li className="flex gap-3.5">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-sm font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+        {n}
+      </span>
+      <div>
+        <p className="flex items-center gap-1.5 text-sm font-medium">
+          <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+          {title}
+        </p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{body}</p>
+      </div>
+    </li>
   );
 }

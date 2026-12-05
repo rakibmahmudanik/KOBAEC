@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 
 import { castVote, type VoteActionState } from "@/actions/votes";
-import { Button, Card, Notice } from "@/components/kit";
+import { Alert } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import { SubmitButton } from "@/components/shared/confirmation-dialog";
 
@@ -22,30 +22,21 @@ export function BallotForm({
 
   if (state.ok) {
     return (
-      <Notice tone="success" title="Ballot recorded">
+      <Alert variant="success" title="Ballot recorded">
         {state.message}
-      </Notice>
+      </Alert>
     );
   }
-
-  const chosenOption = options.find((o) => o.id === selected);
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="voteId" value={voteId} />
       <input type="hidden" name="optionId" value={selected} />
 
-      {state.message && (
-        <Notice tone="danger" title="Could not cast ballot">
-          {state.message}
-        </Notice>
-      )}
+      {state.message && <Alert variant="destructive">{state.message}</Alert>}
 
-      {/* Step 1: Choose option */}
-      <fieldset disabled={confirming}>
-        <legend className="mb-2 text-small font-medium text-ink">
-          1. Choose one option for your agency
-        </legend>
+      <fieldset>
+        <legend className="sr-only">Ballot options</legend>
         <ul className="space-y-2">
           {options.map((option) => {
             const active = selected === option.id;
@@ -59,30 +50,26 @@ export function BallotForm({
                   }}
                   aria-pressed={active}
                   className={cn(
-                    "flex w-full items-start gap-3 rounded-md border p-4 text-left transition-colors duration-[120ms]",
+                    "flex w-full items-start gap-3 rounded-lg border p-4 text-left transition-colors",
                     active
-                      ? "border-brand-700 bg-brand-50 dark:border-brand-400 dark:bg-brand-950/40"
-                      : "border-border bg-surface hover:bg-surface-muted",
+                      ? "border-primary bg-accent"
+                      : "border-border hover:bg-accent/60",
                   )}
                 >
                   <span
                     className={cn(
                       "mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-2",
-                      active ? "border-brand-700 dark:border-brand-300" : "border-ink-muted",
+                      active ? "border-primary" : "border-muted-foreground",
                     )}
                     aria-hidden="true"
                   >
-                    {active && (
-                      <span className="size-2 rounded-full bg-brand-700 dark:bg-brand-300" />
-                    )}
+                    {active && <span className="size-2 rounded-full bg-primary" />}
                   </span>
 
                   <span className="min-w-0">
-                    <span className="block text-body font-medium text-ink">
-                      {option.label}
-                    </span>
+                    <span className="block text-sm font-medium">{option.label}</span>
                     {option.description && (
-                      <span className="mt-0.5 block text-small text-ink-muted">
+                      <span className="mt-0.5 block text-sm text-muted-foreground">
                         {option.description}
                       </span>
                     )}
@@ -95,42 +82,43 @@ export function BallotForm({
       </fieldset>
 
       {state.errors?.optionId && (
-        <p className="text-caption font-medium text-danger" role="alert">
+        <p className="text-xs font-medium text-destructive" role="alert">
           {state.errors.optionId[0]}
         </p>
       )}
 
-      {/* Steps 2 & 3: Review and confirm immutable ballot */}
-      {confirming && chosenOption ? (
-        <Card className="space-y-3 border-warning bg-warning-soft text-warning-ink">
-          <p className="text-small font-semibold">
-            2. Review and confirm your ballot
+      {/* Two-step submit — a ballot cannot be withdrawn, so a stray click
+          should not cast it. */}
+      {confirming ? (
+        <Alert variant="warning" title="Confirm your ballot">
+          <p>
+            You are voting{" "}
+            <strong>{options.find((o) => o.id === selected)?.label}</strong> on behalf of
+            your agency. This cannot be changed once submitted.
           </p>
-          <p className="text-small">
-            Selected choice: <strong>{chosenOption.label}</strong>
-          </p>
-          <p className="text-small">
-            Your ballot cannot be changed or withdrawn once submitted.
-          </p>
-          <div className="flex flex-wrap gap-2.5 pt-1">
-            <SubmitButton pendingLabel="Submitting…">Confirm and submit ballot</SubmitButton>
-            <Button
+          <div className="mt-3 flex gap-2">
+            <SubmitButton pendingLabel="Submitting…">Confirm and submit</SubmitButton>
+            <button
               type="button"
-              variant="secondary"
               onClick={() => setConfirming(false)}
+              className="text-sm text-muted-foreground hover:text-foreground"
             >
-              Change choice
-            </Button>
+              Go back
+            </button>
           </div>
-        </Card>
+        </Alert>
       ) : (
-        <Button
+        <button
           type="button"
           disabled={!selected}
           onClick={() => setConfirming(true)}
+          className={cn(
+            "inline-flex h-9 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm transition-colors",
+            "hover:bg-primary/90 disabled:pointer-events-none disabled:opacity-50",
+          )}
         >
-          Review selection
-        </Button>
+          Continue
+        </button>
       )}
     </form>
   );
