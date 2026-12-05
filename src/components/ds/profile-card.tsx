@@ -21,8 +21,6 @@ export type ProfileCardProps = {
   headingLevel?: "h2" | "h3";
   /** Tighter spacing for 5-column desktop grids so all 5 cards fit without clipping. */
   compact?: boolean;
-  /** Subtle architectural focal framing for the center card in a symmetrical row. */
-  focal?: boolean;
   className?: string;
 };
 
@@ -47,37 +45,16 @@ export function ProfileCard({
   action,
   headingLevel: Heading = "h3",
   compact = false,
-  focal = false,
   className,
 }: ProfileCardProps) {
   return (
     <article
       className={cn(
-        "ds-profile relative w-full max-w-80 rounded-ds-frame border bg-card p-[7px] transition-transform duration-150 ease-ds",
-        focal
-          ? "border-brand-600/40 shadow-ds-lift ring-2 ring-brand-500/20 lg:-translate-y-2 dark:border-brand-400/40 dark:ring-brand-400/25"
-          : "border-border shadow-ds-lift",
+        "ds-profile relative w-full max-w-80 rounded-ds-frame bg-background p-[7px] shadow-ds-lift transition-transform duration-150 ease-ds",
         className,
       )}
     >
-      {/* Subtle architectural top hairline accent for symmetrical center balance */}
-      {focal && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-8 top-0 z-10 h-[2px] rounded-full bg-linear-to-r from-transparent via-brand-600/75 to-transparent dark:via-brand-300/75"
-        />
-      )}
-
-      <div
-        className={cn(
-          "relative isolate flex aspect-[3/4.7] flex-col justify-end overflow-hidden rounded-ds-photo bg-muted",
-          fit === "cover" &&
-            image &&
-            "bg-[radial-gradient(circle_at_50%_24%,oklch(0.96_0.008_250),oklch(0.86_0.016_250)_78%)] dark:bg-[radial-gradient(circle_at_50%_24%,oklch(0.32_0.025_250),oklch(0.20_0.02_250)_80%)]",
-          focal &&
-            "bg-[radial-gradient(ellipse_at_top,oklch(0.52_0.11_250_/_0.14),transparent_65%)]",
-        )}
-      >
+      <div className="relative isolate flex aspect-[3/4.7] flex-col justify-end overflow-hidden rounded-ds-photo bg-muted">
         {status && (
           <span className="absolute left-3 top-3 flex rounded-md bg-card">
             <Badge tone={status.tone}>{status.label}</Badge>
@@ -106,9 +83,7 @@ export function ProfileCard({
             className={cn(
               "absolute inset-x-0 -z-10 text-center font-semibold",
               compact ? "top-[20%] text-4xl" : "top-[22%] text-5xl",
-              focal
-                ? "text-brand-700/70 dark:text-brand-300/70"
-                : "text-muted-foreground",
+              "text-muted-foreground",
             )}
           >
             {initials(name)}

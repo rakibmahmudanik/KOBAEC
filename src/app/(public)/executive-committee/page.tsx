@@ -51,17 +51,13 @@ export default async function ExecutiveCommitteePage() {
         />
       ) : (
         <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:items-start lg:gap-4">
-          {members.map((member, index) => {
+          {members.map((member) => {
             const roleLabel = member.title ?? humanizeEnum(member.position);
             const termLabel = `From ${formatDate(member.termStart, { month: "short", year: "numeric" })}${
               member.termEnd
                 ? ` to ${formatDate(member.termEnd, { month: "short", year: "numeric" })}`
                 : ""
             }`;
-
-            // Highlight the geometric center position in each 5-card desktop row cleanly
-            // without introducing unequal titles, badges, or member hierarchy.
-            const isCenterCard = index % 5 === 2;
 
             return (
               <div
@@ -72,7 +68,6 @@ export default async function ExecutiveCommitteePage() {
                 <ProfileCard
                   headingLevel="h2"
                   compact
-                  focal={isCenterCard}
                   name={member.user.name}
                   description={member.bio ? `${roleLabel} — ${member.bio}` : roleLabel}
                   image={
