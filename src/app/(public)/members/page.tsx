@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ds";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -57,7 +57,7 @@ export default async function MembersDirectoryPage({
       : {}),
   };
 
-  const [agencies, total, cityRows] = await Promise.all([
+  const [agencies, total, totalListed, cityRows] = await Promise.all([
     prisma.agency.findMany({
       where,
       orderBy: [{ status: "asc" }, { name: "asc" }],
@@ -82,6 +82,14 @@ export default async function MembersDirectoryPage({
       },
     }),
     prisma.agency.count({ where }),
+    prisma.agency.count({
+      where: {
+        deletedAt: null,
+        isPubliclyListed: true,
+        membershipId: { not: null },
+        status: { in: ["ACTIVE", "SUSPENDED", "EXPIRED"] },
+      },
+    }),
     prisma.agency.findMany({
       where: { deletedAt: null, isPubliclyListed: true, membershipId: { not: null } },
       select: { city: true },
@@ -121,11 +129,27 @@ export default async function MembersDirectoryPage({
         />
       </FilterBar>
 
-      {agencies.length === 0 ? (
+      {totalListed === 0 ? (
+        <EmptyState
+          icon={Building2}
+          title="No agencies are listed yet"
+          description="Approved KOBAEC members appear here once their directory listing is published."
+          action={
+            <ButtonLink href="/verify" variant="secondary" size="sm">
+              Verify a membership ID
+            </ButtonLink>
+          }
+        />
+      ) : agencies.length === 0 ? (
         <EmptyState
           icon={Building2}
           title="No member agencies match those filters"
           description="Try a broader search, or clear the filters to see the full directory."
+          action={
+            <ButtonLink href="/members" variant="secondary" size="sm">
+              Clear filters
+            </ButtonLink>
+          }
         />
       ) : (
         <>
@@ -135,7 +159,7 @@ export default async function MembersDirectoryPage({
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {agencies.map((agency) => (
-              <Link key={agency.id} href={`/members/${agency.slug}`} className="group">
+              <Link key={agency.id} href={`/members/${agency.slug}`} className="group min-w-0">
                 <Card className="flex h-full flex-col transition-shadow group-hover:shadow-md">
                   <CardContent className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
@@ -202,9 +226,9 @@ export default async function MembersDirectoryPage({
               of public listing.
             </p>
           </div>
-          <Button asChild variant="outline">
-            <Link href="/verify">Verify a membership ID</Link>
-          </Button>
+          <ButtonLink href="/verify" variant="secondary">
+            Verify a membership ID
+          </ButtonLink>
         </CardContent>
       </Card>
     </div>

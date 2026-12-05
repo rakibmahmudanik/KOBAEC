@@ -69,4 +69,16 @@
   - `src/app/(public)/verify/page.tsx`, `src/app/(public)/apply/submitted/page.tsx`, `src/app/(auth)/verify-email/page.tsx`, `src/app/portal/meetings/[id]/rsvp-form.tsx`, `src/app/admin/members/[id]/page.tsx`: replaced raw semantic color classes with `ds-*-soft` / `ds-*-ink` tokens.
 - **Where to inspect:** Hero buttons on `/`, badges across `/members`, `/news`, `/verify`, alerts across `/apply`, `/portal/meetings/[id]`, `/admin/members/[id]`.
 - **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Commit:** `0bf30cf`
+
+### Step 4: Cards, Empty States, and Profile Cards
+- **Files added/changed:**
+  - `src/lib/public-media.ts`: `isPublicImageUrl()` helper allowing only local public assets or configured R2/S3 `remotePatterns` hosts while excluding `/api/files/` paths from public cards.
+  - `src/components/ui/card.tsx`: aligned `Card` to `rounded-ds-card` (14px) and `shadow-ds-card`.
+  - `src/components/shared/empty-state.tsx`: aligned `EmptyState` to `rounded-ds-card`, `bg-card`, `shadow-ds-card`.
+  - `src/app/(public)/members/page.tsx`: separated `"No agencies are listed yet"` (`totalListed === 0`) from `"No member agencies match those filters"` (`totalListed > 0`) with a `"Clear filters"` `ButtonLink`.
+  - `src/app/(public)/page.tsx`: applied `CardGrid` + `MemberCard` for Verified members on `/`, `CardGrid` + `ProfileCard` (`headingLevel="h3"`) for Executive committee on `/`, hid zero hero counters cleanly, and updated CTA links to `ButtonLink`.
+  - `src/app/(public)/executive-committee/page.tsx`: upgraded executive committee grid to `CardGrid` + `ProfileCard` (`headingLevel="h2"`, verified seal, term stat, optional contact lines preserved cleanly below each card).
+- **Where to inspect:** `/` (Hero, Verified members, Executive committee, Apply CTA), `/members` (empty vs filtered), `/executive-committee`.
+- **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Commit:** pending

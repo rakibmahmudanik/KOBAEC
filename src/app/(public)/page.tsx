@@ -1,25 +1,22 @@
 import Link from "next/link";
 import {
   ShieldCheck,
-  Users,
   ScrollText,
   Scale,
-  ArrowRight,
   Building2,
   GraduationCap,
   FileCheck2,
   Gavel,
-  MapPin,
 } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { Button } from "@/components/ui/button";
-import { ButtonLink } from "@/components/ds";
+import { ButtonLink, CardGrid, MemberCard, ProfileCard } from "@/components/ds";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { isPublicImageUrl } from "@/lib/public-media";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
 // Homepage figures change when membership changes, not per request.
@@ -109,6 +106,13 @@ export default async function HomePage() {
     }),
   ]);
 
+  const heroStats = [
+    { label: "Member agencies", value: totalMembers },
+    { label: "Active members", value: activeMembers },
+    { label: "Cities covered", value: cities.length },
+    { label: "Published policies", value: publicPolicies.length },
+  ].filter((stat) => stat.value > 0);
+
   return (
     <>
       {/* ── Hero ───────────────────────────────────────────────────────── */}
@@ -173,13 +177,14 @@ export default async function HomePage() {
             </div>
           </div>
 
-          {/* Live association figures */}
-          <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/15 bg-white/10 sm:grid-cols-4">
-            <HeroStat label="Member agencies" value={totalMembers} />
-            <HeroStat label="Active members" value={activeMembers} />
-            <HeroStat label="Cities covered" value={cities.length} />
-            <HeroStat label="Published policies" value={publicPolicies.length} />
-          </dl>
+          {/* Live association figures (hidden automatically if all are zero) */}
+          {heroStats.length > 0 && (
+            <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-ds-card border border-white/15 bg-white/10 sm:grid-cols-4">
+              {heroStats.map((stat) => (
+                <HeroStat key={stat.label} label={stat.label} value={stat.value} />
+              ))}
+            </dl>
+          )}
         </div>
       </section>
 
@@ -225,52 +230,48 @@ export default async function HomePage() {
               title="The public directory is not populated yet"
               description="Member agencies appear here once their applications are approved and they opt into public listing."
               action={
-                <Button asChild size="sm">
-                  <Link href="/apply">Apply for membership</Link>
-                </Button>
+                <ButtonLink href="/apply" variant="primary" size="sm">
+                  Apply for membership
+                </ButtonLink>
               }
             />
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <CardGrid min="18rem">
                 {latestMembers.map((agency) => (
-                  <Link key={agency.id} href={`/members/${agency.slug}`} className="group min-w-0">
-                    <Card className="h-full transition-shadow group-hover:shadow-md">
-                      <CardContent className="p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate font-semibold group-hover:text-primary">
-                              {agency.name}
-                            </p>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <MapPin className="size-3" aria-hidden="true" />
-                              {agency.city}
-                            </p>
-                          </div>
-                          <StatusBadge status={agency.standingStatus} showIcon={false} />
-                        </div>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-                          <span className="font-mono text-muted-foreground">
-                            {agency.membershipId}
-                          </span>
-                          <span className="text-muted-foreground">
-                            Member since {agency.memberSince?.getFullYear() ?? "—"}
-                          </span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
+                  <MemberCard
+                    key={agency.id}
+                    name={agency.name}
+                    href={`/members/${agency.slug}`}
+                    city={agency.city}
+                    validUntil={
+                      agency.memberSince
+                        ? `Since ${agency.memberSince.getFullYear()}`
+                        : undefined
+                    }
+                    summary={
+                      agency.membershipId
+                        ? `Membership ID ${agency.membershipId}`
+                        : undefined
+                    }
+                    logo={isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined}
+                    active={agency.standingStatus === "GOOD_STANDING"}
+                    status={
+                      agency.standingStatus !== "GOOD_STANDING"
+                        ? {
+                            label: humanizeEnum(agency.standingStatus),
+                            tone: "warning",
+                          }
+                        : undefined
+                    }
+                  />
                 ))}
-              </div>
+              </CardGrid>
 
               <div className="mt-8 text-center">
-                <Button asChild variant="outline">
-                  <Link href="/members">
-                    Browse the full directory
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
+                <ButtonLink href="/members" variant="secondary" icon="arrow">
+                  Browse the full directory
+                </ButtonLink>
               </div>
             </>
           )}
@@ -375,26 +376,32 @@ export default async function HomePage() {
               description="The elected committee responsible for policy, membership decisions and disciplinary matters."
             />
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <CardGrid min="15rem">
               {executives.map((exec) => (
-                <Card key={exec.id}>
-                  <CardContent className="p-5 text-center">
-                    <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-                      <Users className="size-6" aria-hidden="true" />
-                    </div>
-                    <p className="font-medium">{exec.user.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {exec.title ?? humanizeEnum(exec.position)}
-                    </p>
-                  </CardContent>
-                </Card>
+                <ProfileCard
+                  key={exec.id}
+                  headingLevel="h3"
+                  name={exec.user.name}
+                  description={exec.title ?? humanizeEnum(exec.position)}
+                  image={
+                    isPublicImageUrl(exec.photoUrl)
+                      ? { src: exec.photoUrl, alt: exec.user.name }
+                      : undefined
+                  }
+                  verified
+                  verifiedLabel="Current executive committee member"
+                  action={{
+                    href: `/executive-committee#${exec.id}`,
+                    label: "Profile",
+                  }}
+                />
               ))}
-            </div>
+            </CardGrid>
 
             <div className="mt-8 text-center">
-              <Button asChild variant="outline" size="sm">
-                <Link href="/executive-committee">Meet the full committee</Link>
-              </Button>
+              <ButtonLink href="/executive-committee" variant="secondary" size="sm">
+                Meet the full committee
+              </ButtonLink>
             </div>
           </div>
         </section>
@@ -437,15 +444,12 @@ export default async function HomePage() {
               </ol>
 
               <div className="mt-7 flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href="/apply">
-                    Start an application
-                    <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/policies">Read the standards first</Link>
-                </Button>
+                <ButtonLink href="/apply" variant="primary" icon="arrow">
+                  Start an application
+                </ButtonLink>
+                <ButtonLink href="/policies" variant="secondary">
+                  Read the standards first
+                </ButtonLink>
               </div>
             </div>
 
@@ -500,7 +504,7 @@ function ValueCard({
   return (
     <Card className="h-full">
       <CardContent className="p-6">
-        <span className="mb-4 inline-flex rounded-lg bg-brand-100 p-2.5 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+        <span className="mb-4 inline-flex rounded-ds-control bg-brand-100 p-2.5 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
           <Icon className="size-5" aria-hidden="true" />
         </span>
         <h3 className="font-semibold">{title}</h3>
@@ -523,7 +527,7 @@ function ApplyStep({
 }) {
   return (
     <li className="flex gap-3.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-sm font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-ds-control bg-brand-100 text-sm font-semibold text-brand-800 dark:bg-brand-900 dark:text-brand-100">
         {n}
       </span>
       <div>
