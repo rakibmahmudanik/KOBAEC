@@ -21,4 +21,14 @@
   - `/contact` showed placeholder phone `+880 000 000000`.
 - **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0), `npx next build` (exit 0), baseline `1280px` & `360px` browser audit across 10 routes (`0` console errors, `2` mobile overflow routes noted above).
 - **Not verified yet:** Authenticated `/portal` and `/admin` screenshots.
+- **Commit:** `ae256f0`
+
+### Step 1: Install `kobaec-ui` & Verify Dependencies
+- **Files added/changed:**
+  - `src/components/ds/*`: `badge.tsx`, `button.tsx`, `cards.tsx`, `cn.ts`, `file-upload.tsx`, `forms.tsx`, `icons.tsx`, `index.ts`, `page.tsx`, `profile-card.tsx`, `submit-button.tsx`.
+  - `src/lib/seo/*`: `json-ld.tsx`, `metadata.ts`.
+  - `src/styles/ui-kit.css`, `src/app/globals.css` (`@import "../styles/ui-kit.css";`).
+- **Where to inspect:** Reusable components installed under `src/components/ds/` and tokens under `src/styles/ui-kit.css`; existing layout unchanged.
+- **Dependencies checked:** `clsx@^2.1.1`, `tailwind-merge@^2.6.0` present in `package.json`.
+- **Checks run:** `npx next build` (exit 0), `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Commit:** pending

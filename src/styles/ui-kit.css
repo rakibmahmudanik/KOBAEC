@@ -1,0 +1,36 @@
+/* KOBAEC UI kit: additive tokens only. Nothing here changes existing styles.
+   Import after "tailwindcss" in globals.css. Colors derive from existing tokens,
+   so light and dark follow automatically. */
+@theme inline {
+  --color-ds-line-strong: color-mix(in oklab, var(--foreground) 50%, var(--card));
+  --color-ds-success-soft: color-mix(in oklab, var(--color-success) 14%, var(--card));
+  --color-ds-warning-soft: color-mix(in oklab, var(--color-warning) 18%, var(--card));
+  --color-ds-danger-soft: color-mix(in oklab, var(--color-danger) 12%, var(--card));
+  --color-ds-info-soft: color-mix(in oklab, var(--color-info) 13%, var(--card));
+  --color-ds-success-ink: color-mix(in oklab, var(--color-success) 55%, var(--foreground));
+  --color-ds-warning-ink: color-mix(in oklab, var(--color-warning) 45%, var(--foreground));
+  --color-ds-danger-ink: color-mix(in oklab, var(--color-danger) 70%, var(--foreground));
+  --color-ds-info-ink: color-mix(in oklab, var(--color-info) 55%, var(--foreground));
+}
+@theme {
+  --radius-ds-control: 0.5rem;    /* 8px: buttons, inputs */
+  --radius-ds-card: 0.875rem;     /* 14px: content and form cards */
+  --radius-ds-frame: 1.75rem;     /* 28px: profile card outer */
+  --radius-ds-photo: 1.3125rem;   /* 21px: outer 28 minus 7px frame */
+  --shadow-ds-card: 0 1px 2px oklch(0.16 0.038 250 / 0.05);
+  --shadow-ds-lift: 0 18px 40px -16px oklch(0.16 0.038 250 / 0.22);
+  --shadow-ds-pill: 0 1px 2px oklch(0.16 0.038 250 / 0.08), 0 6px 16px -6px oklch(0.16 0.038 250 / 0.18);
+  --ease-ds: cubic-bezier(0.2, 0, 0, 1);
+}
+@layer components {
+  .ds-photo { transition: transform 400ms var(--ease-ds); }
+  @media (hover: hover) {
+    .ds-profile:hover .ds-photo { transform: scale(1.03); }
+    .ds-btn:hover .ds-arrow { transform: translateX(2px); }
+  }
+  .ds-arrow { transition: transform 150ms var(--ease-ds); }
+  @media (prefers-reduced-motion: reduce) {
+    .ds-photo, .ds-arrow, .ds-btn, .ds-profile { transition: none; }
+    .ds-profile:hover .ds-photo, .ds-btn:hover .ds-arrow { transform: none; }
+  }
+}
