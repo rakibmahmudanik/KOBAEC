@@ -102,7 +102,7 @@ Checkbox.displayName = CheckboxPrimitive.Root.displayName;
 function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-muted", className)}
+      className={cn("rounded-ds-control bg-muted", className)}
       aria-hidden="true"
       {...props}
     />
@@ -130,18 +130,15 @@ function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number })
 // ── Alert ─────────────────────────────────────────────────────────────────
 
 const alertVariants = cva(
-  "relative flex gap-3 rounded-lg border p-4 text-sm [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:mt-0.5",
+  "relative flex gap-3 rounded-ds-control border px-4 py-3 text-sm [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:mt-0.5",
   {
     variants: {
       variant: {
         default: "border-border bg-muted/50 text-foreground",
-        info: "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-100",
-        success:
-          "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100",
-        warning:
-          "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-100",
-        destructive:
-          "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-100",
+        info: "border-transparent bg-ds-info-soft text-ds-info-ink",
+        success: "border-transparent bg-ds-success-soft text-ds-success-ink",
+        warning: "border-transparent bg-ds-warning-soft text-ds-warning-ink",
+        destructive: "border-transparent bg-ds-danger-soft text-ds-danger-ink",
       },
     },
     defaultVariants: { variant: "default" },

@@ -14,6 +14,7 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ds";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -142,34 +143,33 @@ export default async function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild size="lg" className="bg-white text-brand-900 hover:bg-brand-50">
-                <Link href="/members">
-                  <Building2 className="size-4" />
-                  View KOBAEC members
-                </Link>
-              </Button>
-              <Button
-                asChild
+              <ButtonLink
+                href="/members"
+                variant="primary"
                 size="lg"
-                variant="outline"
-                className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                className="bg-white text-brand-900 hover:bg-brand-50"
               >
-                <Link href="/verify">
-                  <ShieldCheck className="size-4" />
-                  Verify an agency
-                </Link>
-              </Button>
-              <Button
-                asChild
+                <Building2 className="size-4" aria-hidden="true" />
+                View KOBAEC members
+              </ButtonLink>
+              <ButtonLink
+                href="/verify"
+                variant="secondary"
                 size="lg"
+                className="border-white/30 bg-transparent text-white shadow-none hover:bg-white/10"
+              >
+                <ShieldCheck className="size-4" aria-hidden="true" />
+                Verify an agency
+              </ButtonLink>
+              <ButtonLink
+                href="/apply"
                 variant="ghost"
-                className="text-white hover:bg-white/10 hover:text-white"
+                size="lg"
+                icon="arrow"
+                className="text-white hover:bg-white/10"
               >
-                <Link href="/apply">
-                  Apply for membership
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
+                Apply for membership
+              </ButtonLink>
             </div>
           </div>
 

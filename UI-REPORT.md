@@ -56,4 +56,17 @@
   - `src/app/(public)/members/page.tsx`: prevented contradictory `"Good standing"` label on non-active/suspended directory cards.
 - **Where to inspect:** `/`, `/about`, `/members`, `/apply`, footer on public pages.
 - **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Commit:** `00fd623`
+
+### Step 3: Buttons & Badges Standardization
+- **Files changed:**
+  - `src/components/ui/badge.tsx`: switched to `rounded-md`, `px-2 py-1`, semantic `bg-ds-*-soft` / `text-ds-*-ink` tokens (`success`, `warning`, `danger`, `info`, `neutral`).
+  - `src/components/ui/button.tsx`: updated control radius (`rounded-ds-control`), `ds-btn` hover/press (`active:scale-[0.98]`), 36 / 44 / 48px height scale (`sm`, `default`, `lg`), and 44px mobile touch target on `icon`.
+  - `src/components/ui/misc.tsx`: updated `Alert` to `rounded-ds-control` + `bg-ds-*-soft` / `text-ds-*-ink` tokens; removed `animate-pulse` from `Skeleton`.
+  - `src/components/shared/confirmation-dialog.tsx`: removed looping `animate-spin` from `SubmitButton`.
+  - `src/components/shared/stats-card.tsx`: replaced raw color classes with `bg-ds-*-soft` / `text-ds-*-ink`.
+  - `src/app/(public)/page.tsx`: updated hero buttons to `ButtonLink` (`primary` white CTA, `secondary` bordered outline, `ghost` with animated `arrow` icon) keeping exact layout and positions.
+  - `src/app/(public)/verify/page.tsx`, `src/app/(public)/apply/submitted/page.tsx`, `src/app/(auth)/verify-email/page.tsx`, `src/app/portal/meetings/[id]/rsvp-form.tsx`, `src/app/admin/members/[id]/page.tsx`: replaced raw semantic color classes with `ds-*-soft` / `ds-*-ink` tokens.
+- **Where to inspect:** Hero buttons on `/`, badges across `/members`, `/news`, `/verify`, alerts across `/apply`, `/portal/meetings/[id]`, `/admin/members/[id]`.
+- **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Commit:** pending

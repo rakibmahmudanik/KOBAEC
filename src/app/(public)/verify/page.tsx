@@ -164,14 +164,14 @@ function VerificationResult({
   // ── Not found ───────────────────────────────────────────────────────────
   if (!result) {
     return (
-      <Card className="mt-6 border-red-200 dark:border-red-900">
+      <Card className="mt-6 border-danger/40">
         <CardContent className="p-6">
           <div className="flex gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ds-danger-soft text-ds-danger-ink">
               <ShieldX className="size-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-lg font-semibold text-red-700 dark:text-red-300">
+              <h2 className="text-lg font-semibold text-ds-danger-ink">
                 Not verified
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -206,15 +206,15 @@ function VerificationResult({
   const tone = isTerminated || isSuspended ? "danger" : isActive ? "success" : "warning";
 
   const toneClasses = {
-    success: "border-emerald-200 dark:border-emerald-900",
-    warning: "border-amber-200 dark:border-amber-900",
-    danger: "border-red-200 dark:border-red-900",
+    success: "border-success/40",
+    warning: "border-warning/40",
+    danger: "border-danger/40",
   }[tone];
 
   const iconClasses = {
-    success: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400",
-    warning: "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400",
-    danger: "bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400",
+    success: "bg-ds-success-soft text-ds-success-ink",
+    warning: "bg-ds-warning-soft text-ds-warning-ink",
+    danger: "bg-ds-danger-soft text-ds-danger-ink",
   }[tone];
 
   const Icon = tone === "success" ? ShieldCheck : tone === "danger" ? ShieldX : ShieldAlert;

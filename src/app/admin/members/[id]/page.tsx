@@ -280,7 +280,7 @@ export default async function MemberDetailPage({
             </CardHeader>
             <CardContent>
               {agency.standingOverride && (
-                <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                <div className="mb-4 rounded-ds-control border border-warning/40 bg-ds-warning-soft p-4 text-sm text-ds-warning-ink">
                   <p className="font-medium">Status manually overridden</p>
                   <p className="mt-1 text-muted-foreground">
                     {agency.standingOverrideReason}
