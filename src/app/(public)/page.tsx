@@ -234,7 +234,7 @@ export default async function HomePage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {latestMembers.map((agency) => (
-                  <Link key={agency.id} href={`/members/${agency.slug}`} className="group">
+                  <Link key={agency.id} href={`/members/${agency.slug}`} className="group min-w-0">
                     <Card className="h-full transition-shadow group-hover:shadow-md">
                       <CardContent className="p-5">
                         <div className="flex items-start justify-between gap-3">

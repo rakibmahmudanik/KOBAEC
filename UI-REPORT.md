@@ -31,4 +31,29 @@
 - **Where to inspect:** Reusable components installed under `src/components/ds/` and tokens under `src/styles/ui-kit.css`; existing layout unchanged.
 - **Dependencies checked:** `clsx@^2.1.1`, `tailwind-merge@^2.6.0` present in `package.json`.
 - **Checks run:** `npx next build` (exit 0), `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Commit:** `ae256f0`
+
+### Step 1: Install `kobaec-ui` & Verify Dependencies
+- **Files added/changed:**
+  - `src/components/ds/*`: `badge.tsx`, `button.tsx`, `cards.tsx`, `cn.ts`, `file-upload.tsx`, `forms.tsx`, `icons.tsx`, `index.ts`, `page.tsx`, `profile-card.tsx`, `submit-button.tsx`.
+  - `src/lib/seo/*`: `json-ld.tsx`, `metadata.ts`.
+  - `src/styles/ui-kit.css`, `src/app/globals.css` (`@import "../styles/ui-kit.css";`).
+- **Where to inspect:** Reusable components installed under `src/components/ds/` and tokens under `src/styles/ui-kit.css`; existing layout unchanged.
+- **Dependencies checked:** `clsx@^2.1.1`, `tailwind-merge@^2.6.0` present in `package.json`.
+- **Checks run:** `npx next build` (exit 0), `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Commit:** `4fb8861`
+
+### Step 2: Urgent Fixes & Next.js Security Check
+- **Verified pre-existing urgent items (kept from baseline commit `2e8c145`):**
+  - Placeholder payment text removed from `src/lib/settings.ts` (`isPaymentInstructionsConfigured()`), payment UI + submission blocked in `/apply` and `submitMembershipApplication()`, and `membership.paymentInstructions` exposed in `/admin/settings`. *(Owner action still needed to save live Bank/bKash details in `/admin/settings` and confirm `+880 000 000000` placeholder contact number.)*
+  - Upload limit aligned to `4 MB` (`FileUploader` + 6 form descriptions matching `next.config.ts` `bodySizeLimit: "4mb"`).
+  - Footer policy links loaded dynamically from published public policies (`src/components/layout/public-footer.tsx`).
+  - Next.js verified on `15.5.29` (`package.json`), with `sharp@0.35.6`.
+- **Additional urgent baseline fixes applied in Step 2 (no layout changes):**
+  - `src/app/(public)/about/page.tsx`: added `isPublic: true` to `prisma.policy.count()` so policy count matches the `5` published public policies on `/` instead of `6`.
+  - `src/app/(public)/apply/page.tsx`, `src/app/(public)/apply/application-form.tsx`: avoided rendering `<DocumentReader src="/policies/rules-and-regulations">` (which returned `404` when `pdfFileKey` was null), linking to `/policies` cleanly until the PDF is uploaded, added `lang="bn"` and `min-w-0` on the form.
+  - `src/app/(public)/page.tsx`: added `min-w-0` on Verified members grid `<Link>` items to eliminate the `+71px` mobile horizontal overflow at `360px` without changing desktop layout.
+  - `src/app/(public)/members/page.tsx`: prevented contradictory `"Good standing"` label on non-active/suspended directory cards.
+- **Where to inspect:** `/`, `/about`, `/members`, `/apply`, footer on public pages.
+- **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Commit:** pending

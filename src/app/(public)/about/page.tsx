@@ -19,7 +19,7 @@ export default async function AboutPage() {
   const [memberCount, policyCount] = await Promise.all([
     prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
     prisma.policy.count({
-      where: { deletedAt: null, versions: { some: { status: "PUBLISHED" } } },
+      where: { deletedAt: null, isPublic: true, versions: { some: { status: "PUBLISHED" } } },
     }),
   ]);
 

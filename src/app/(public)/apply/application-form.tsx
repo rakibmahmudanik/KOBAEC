@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import {
   Building2,
   User,
@@ -81,7 +82,7 @@ export function ApplicationForm({
   currency: string;
   paymentInstructions: string | null;
   secretariatEmail: string;
-  rulesPdfUrl: string;
+  rulesPdfUrl: string | null;
   rulesVersion: string | null;
 }) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
@@ -89,7 +90,7 @@ export function ApplicationForm({
   const paymentConfigured = Boolean(paymentInstructions?.trim());
 
   return (
-    <form action={formAction} className="space-y-6" noValidate>
+    <form action={formAction} className="min-w-0 space-y-6" noValidate>
       {state.message && !state.ok && (
         <Alert variant="destructive" title="Application not submitted">
           {state.message}
@@ -413,19 +414,29 @@ export function ApplicationForm({
         title="KOBAEC Rules and Regulations"
         description="Every member agency accepts these in full on joining. Read the document, then sign below."
       >
-        <p className="text-sm font-medium">মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা</p>
+        <p lang="bn" className="text-sm font-medium">মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা</p>
         <p className="mt-1 text-sm text-muted-foreground">
           The governing rules of the Korea Bangladesh Education Council — 30 sections
           covering member independence, student management, ethical standards,
           advertising, the code of conduct, complaints and disciplinary procedure. Read
-          it in full below before signing.
+          KOBAEC&apos;s published policies before signing.
         </p>
 
-        <DocumentReader
-          src={rulesPdfUrl}
-          title="মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা"
-          className="mt-3"
-        />
+        {rulesPdfUrl ? (
+          <DocumentReader
+            src={rulesPdfUrl}
+            title="মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা"
+            className="mt-3"
+          />
+        ) : (
+          <div className="mt-3 rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            The compiled PDF rulebook is not attached yet. Review all published policies on the{" "}
+            <Link href="/policies" className="font-medium text-foreground underline underline-offset-2">
+              Policies &amp; regulations page
+            </Link>{" "}
+            before accepting below.
+          </div>
+        )}
 
         {rulesVersion && (
           <p className="mt-2 text-xs text-muted-foreground">

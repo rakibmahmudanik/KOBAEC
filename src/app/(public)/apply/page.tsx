@@ -102,9 +102,7 @@ export default async function ApplyPage() {
         paymentInstructions={paymentConfigured ? rawPaymentInstructions : null}
         secretariatEmail={org.email}
         rulesPdfUrl={
-          rules?.pdfFileKey
-            ? policyPdfUrl(rules.pdfFileKey)
-            : "/policies/rules-and-regulations"
+          rules?.pdfFileKey ? policyPdfUrl(rules.pdfFileKey) : null
         }
         rulesVersion={rules?.version ?? null}
       />
