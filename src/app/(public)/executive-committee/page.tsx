@@ -1,7 +1,7 @@
 import { Mail, Phone, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
-import { CalendarIcon, CardGrid, ProfileCard } from "@/components/ds";
+import { CalendarIcon, ProfileCard } from "@/components/ds";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { isPublicImageUrl } from "@/lib/public-media";
@@ -36,7 +36,7 @@ export default async function ExecutiveCommitteePage() {
   });
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-20">
+    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
       <SectionHeading
         eyebrow="Leadership"
         title="Executive committee"
@@ -50,14 +50,18 @@ export default async function ExecutiveCommitteePage() {
           description="Executive committee members will be listed here once appointed."
         />
       ) : (
-        <CardGrid min="17rem">
-          {members.map((member) => {
+        <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:items-start lg:gap-4">
+          {members.map((member, index) => {
             const roleLabel = member.title ?? humanizeEnum(member.position);
             const termLabel = `From ${formatDate(member.termStart, { month: "short", year: "numeric" })}${
               member.termEnd
                 ? ` to ${formatDate(member.termEnd, { month: "short", year: "numeric" })}`
                 : ""
             }`;
+
+            // Highlight the geometric center position in each 5-card desktop row cleanly
+            // without introducing unequal titles, badges, or member hierarchy.
+            const isCenterCard = index % 5 === 2;
 
             return (
               <div
@@ -67,6 +71,8 @@ export default async function ExecutiveCommitteePage() {
               >
                 <ProfileCard
                   headingLevel="h2"
+                  compact
+                  focal={isCenterCard}
                   name={member.user.name}
                   description={member.bio ? `${roleLabel} — ${member.bio}` : roleLabel}
                   image={
@@ -108,7 +114,7 @@ export default async function ExecutiveCommitteePage() {
               </div>
             );
           })}
-        </CardGrid>
+        </div>
       )}
     </div>
   );

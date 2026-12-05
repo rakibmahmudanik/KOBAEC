@@ -113,7 +113,20 @@
     - `/verify`: live ID lookups (`KOBAEC-2026-001` verified & `KOBAEC-9999-999` not-verified) + `noindex, nofollow` verified.
     - `/news/founding-policies-adopted`: `BreadcrumbList` & `NewsArticle` JSON-LD verified.
     - `/robots.txt` (`200`), `/sitemap.xml` (`200`), `/opengraph-image` (`200`), `/about` (`"About us · KOBAEC"`, `5` policies) verified.
-- **Commit:** pending below
+- **Commit:** merged into `main` (`6b72dcb`), followed by `/executive-committee` 5-card-per-row update below.
+
+### Follow-up: `/executive-committee` 5-Card Row & Tactical Center Highlight
+- **Files changed:**
+  - `src/components/ds/profile-card.tsx`: added `compact?: boolean` (proportionally tighter spacing/type scale for 5-across desktop rows) and `focal?: boolean` (tactical centerpiece framing via subtle vertical offset `lg:-translate-y-2`, soft top radial ambient glow, crisp top `2px` brand hairline, `border-brand-600/40`, and `ring-2 ring-brand-500/20` — with zero extra badges or rank labels so all 5 members keep equal prominence and respect).
+  - `src/app/(public)/executive-committee/page.tsx`: widened grid container to `max-w-7xl` with `grid-cols-1 ... lg:grid-cols-5 lg:items-start lg:gap-4`, applying `compact` and `focal={index % 5 === 2}` (slot 3 in each 5-card row).
+- **Checks run (after final edits):**
+  - `npm run lint` → `exit 0` (0 warnings, 0 errors).
+  - `npx next build` → `exit 0`.
+  - `npm run typecheck` → `exit 0`.
+  - **Live Chromium verification (`http://localhost:3099`):**
+    - `/executive-committee` at `1280x800`: HTTP `200`, `0` console/network errors, `0px` horizontal overflow (`1266 <= 1280`), 5-column desktop CSS grid verified (`227.67px`–`227.69px` × 5 tracks, `gap: 16px`), card index `2` displays tactile `translate: 0px -8px`, top hairline accent, and subtle halo ring with identical card content/badges as siblings.
+    - `/executive-committee` at `360x800`: HTTP `200`, `0px` overflow (`360 <= 360`), clean 1-column stack without offset.
+    - `/` at `1280x800`: HTTP `200`, `0px` overflow, homepage `ProfileCard` grid unaffected (`translate: none`, 4-column layout).
 
 ## Not Verified / Remaining Outside UI Scope
 - **Full `/apply` submission to PostgreSQL:** Not executed because `membership.paymentInstructions` is intentionally unconfigured until you enter real bank/mobile-money accounts in `/admin/settings`.
@@ -129,5 +142,5 @@
 | Upload compiled KOBAEC Rules & Regulations PDF (`rules-and-regulations`) | Right now `/apply` shows a fallback link to `/policies` until the PDF is attached |
 
 ## How to Undo
-- Switch back to `main`: `git checkout main`
-- Or keep the pre-UI-kit security/bugfixes (`2e8c145`) without UI kit: `git checkout redesign`
+- Revert the latest commit on `main`: `git revert HEAD`
+- Or reset back to pre-UI-kit core bugfixes (`2e8c145`): `git reset --hard 2e8c145`
