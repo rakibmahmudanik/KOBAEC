@@ -81,4 +81,18 @@
   - `src/app/(public)/executive-committee/page.tsx`: upgraded executive committee grid to `CardGrid` + `ProfileCard` (`headingLevel="h2"`, verified seal, term stat, optional contact lines preserved cleanly below each card).
 - **Where to inspect:** `/` (Hero, Verified members, Executive committee, Apply CTA), `/members` (empty vs filtered), `/executive-committee`.
 - **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Commit:** `941b9bb`
+
+### Step 5: Forms Consistency & Apply Upgrade
+- **Files changed:**
+  - `src/components/ui/input.tsx`: standardized `Input`, `Textarea`, `Select` to `h-12` (`48px`), `text-base` (`16px`), `rounded-ds-control` (`8px`), and `border-ds-line-strong` across public, auth, portal, and admin forms.
+  - `src/components/ui/label.tsx`: updated `Field` helper text to `text-sm` and errors to `text-ds-danger-ink`.
+  - `src/components/shared/filter-bar.tsx`: added unique `id` and `name={paramName}` to `SearchInput` and `FilterSelect` to resolve browser accessibility/autocomplete warnings.
+  - `src/components/shared/signature-pad.tsx`: aligned signature box border/radius with `rounded-ds-control` and `border-ds-line-strong`.
+  - `src/components/ds/submit-button.tsx`: added optional `disabled` prop support while keeping `useFormStatus()` pending state.
+  - `src/app/(public)/apply/application-form.tsx`: replaced custom wrappers with `@/components/ds` (`FormSection` steps 1–6, `Field`, `SelectField`, `TextareaField`, `CheckboxField`, `FileUpload` with `maxMb={4}`, `PaymentDetails`, `FormAlert`, `FormActions`, `SubmitButton`) keeping all field `name`s, `action`, section order, copy, and `SignaturePad` unchanged, and added `autoComplete` attributes.
+  - `src/app/(public)/verify/page.tsx`: updated search input height (`h-12`) and `text-ds-danger-ink` validation alert.
+- **Where to inspect:** `/apply`, `/verify`, `/members` & `/news` filters, `/login`, `/portal/*`, `/admin/*`.
+- **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
+- **Note on form submission:** Full `/apply` submission remains paused server-side (`submitMembershipApplication()`) until real bank/mobile-money accounts are entered in `/admin/settings`.
 - **Commit:** pending

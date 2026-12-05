@@ -2,7 +2,16 @@
 import { useFormStatus } from "react-dom";
 import { Button, type ButtonStyle } from "./button";
 
-export function SubmitButton({ label, pendingLabel, ...style }: ButtonStyle & { label: string; pendingLabel: string }) {
+export function SubmitButton({
+  label,
+  pendingLabel,
+  disabled,
+  ...style
+}: ButtonStyle & { label: string; pendingLabel: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending} {...style}>{pending ? pendingLabel : label}</Button>;
+  return (
+    <Button type="submit" disabled={Boolean(disabled) || pending} {...style}>
+      {pending ? pendingLabel : label}
+    </Button>
+  );
 }

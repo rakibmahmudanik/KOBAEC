@@ -1,39 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Building2,
-  User,
-  FolderUp,
-  ShieldCheck,
-  Receipt,
-  ScrollText,
-} from "lucide-react";
 
 import {
   submitMembershipApplication,
   type ActionState,
 } from "@/actions/applications";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input, Textarea, Select } from "@/components/ui/input";
-import { Field } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/misc";
-import { Alert } from "@/components/ui/misc";
-import { FileUploader } from "@/components/shared/file-uploader";
-import { SignaturePad } from "@/components/shared/signature-pad";
+import {
+  CheckboxField,
+  Field,
+  FileUpload,
+  FormActions,
+  FormAlert,
+  FormSection,
+  PaymentDetails,
+  SelectField,
+  SubmitButton,
+  TextareaField,
+} from "@/components/ds";
 import { DocumentReader } from "@/components/shared/document-reader";
-import { SubmitButton } from "@/components/shared/confirmation-dialog";
+import { SignaturePad } from "@/components/shared/signature-pad";
 
 const initialState: ActionState = { ok: false };
 
 /**
- * Field labels for the error summary.
- *
- * The form is long enough that a failing field is usually off-screen, so a
- * banner saying "some details need correcting" leaves someone scrolling a
- * five-section form hunting for red text. The summary names each problem and
- * links to it.
+ * Field labels for the top validation error summary.
+ * Links jump straight to the failing control so the applicant lands ready to edit.
  */
 const FIELD_LABELS: Record<string, string> = {
   agencyName: "Agency trading name",
@@ -69,7 +62,6 @@ const FIELD_LABELS: Record<string, string> = {
   declaration: "Declaration",
 };
 
-
 export function ApplicationForm({
   fee,
   currency,
@@ -86,14 +78,25 @@ export function ApplicationForm({
   rulesVersion: string | null;
 }) {
   const [state, formAction] = useActionState(submitMembershipApplication, initialState);
+  const [todayIso, setTodayIso] = useState("");
   const err = state.errors ?? {};
   const paymentConfigured = Boolean(paymentInstructions?.trim());
+
+  useEffect(() => {
+    setTodayIso(new Date().toISOString().slice(0, 10));
+  }, []);
+
+  const formattedFee = new Intl.NumberFormat("en-BD", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(fee);
 
   return (
     <form action={formAction} className="min-w-0 space-y-6" noValidate>
       {state.message && !state.ok && (
-        <Alert variant="destructive" title="Application not submitted">
-          {state.message}
+        <FormAlert tone="danger" title="Application not submitted">
+          <p className="mt-1">{state.message}</p>
 
           {Object.keys(err).length > 0 && (
             <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -103,9 +106,6 @@ export function ApplicationForm({
                     href={`#${field}`}
                     className="font-medium underline underline-offset-2"
                     onClick={(event) => {
-                      // Jump to the field and put the cursor in it, rather than
-                      // only moving the page — the applicant should land ready
-                      // to type.
                       event.preventDefault();
                       const el = document.getElementById(field);
                       el?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -120,366 +120,410 @@ export function ApplicationForm({
               ))}
             </ul>
           )}
-        </Alert>
+        </FormAlert>
       )}
 
-      {/* ── Agency information ──────────────────────────────────────────── */}
+      {/* 1. Agency information */}
       <FormSection
-        icon={Building2}
+        step={1}
         title="Agency information"
         description="Details as they appear on your trade licence and registration documents."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Agency trading name" htmlFor="agencyName" required error={err.agencyName}>
-            <Input id="agencyName" name="agencyName" required />
-          </Field>
-
-          <Field label="Registered legal name" htmlFor="legalName" required error={err.legalName}>
-            <Input id="legalName" name="legalName" required />
-          </Field>
-
-          <Field label="Year established" htmlFor="yearEstablished" error={err.yearEstablished}>
-            <Input
-              id="yearEstablished"
-              name="yearEstablished"
-              type="number"
-              min={1971}
-              max={new Date().getFullYear()}
-            />
-          </Field>
-
-          <Field label="Trade licence number" htmlFor="tradeLicenseNo" required error={err.tradeLicenseNo}>
-            <Input id="tradeLicenseNo" name="tradeLicenseNo" required />
-          </Field>
-
-          <Field label="TIN number" htmlFor="tinNumber" error={err.tinNumber}>
-            <Input id="tinNumber" name="tinNumber" />
-          </Field>
-
-          <Field
-            label="Company registration number"
-            htmlFor="companyRegNo"
-            error={err.companyRegNo}
-            hint="RJSC number, if incorporated"
-          >
-            <Input id="companyRegNo" name="companyRegNo" />
-          </Field>
-        </div>
-
         <Field
-          label="Office address"
-          htmlFor="officeAddress"
+          label="Agency trading name"
+          id="agencyName"
+          name="agencyName"
+          autoComplete="organization"
           required
-          error={err.officeAddress}
-          className="mt-4"
-        >
-          <Textarea
-            id="officeAddress"
-            name="officeAddress"
-            required
-            rows={2}
-          />
-        </Field>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="City" htmlFor="city" required error={err.city}>
-            <Input id="city" name="city" required />
-          </Field>
-
-          <Field label="District" htmlFor="district" error={err.district}>
-            <Input id="district" name="district" />
-          </Field>
-
-          <Field label="Official email" htmlFor="email" required error={err.email}>
-            <Input id="email" name="email" type="email" required />
-          </Field>
-
-          <Field
-            label="Office phone"
-            htmlFor="phone"
-            required
-            error={err.phone}
-            hint="Bangladeshi mobile number"
-          >
-            <Input id="phone" name="phone" type="tel" required />
-          </Field>
-
-          <Field label="Website" htmlFor="website" error={err.website}>
-            <Input id="website" name="website" type="url" />
-          </Field>
-
-          <Field label="Facebook page" htmlFor="facebookUrl" error={err.facebookUrl}>
-            <Input
-              id="facebookUrl"
-              name="facebookUrl"
-              type="url"
-            />
-          </Field>
-        </div>
+          error={err.agencyName?.[0]}
+        />
 
         <Field
+          label="Registered legal name"
+          id="legalName"
+          name="legalName"
+          required
+          error={err.legalName?.[0]}
+        />
+
+        <Field
+          label="Year established"
+          id="yearEstablished"
+          name="yearEstablished"
+          type="number"
+          min={1971}
+          max={new Date().getFullYear()}
+          error={err.yearEstablished?.[0]}
+        />
+
+        <Field
+          label="Trade licence number"
+          id="tradeLicenseNo"
+          name="tradeLicenseNo"
+          required
+          error={err.tradeLicenseNo?.[0]}
+        />
+
+        <Field
+          label="TIN number"
+          id="tinNumber"
+          name="tinNumber"
+          error={err.tinNumber?.[0]}
+        />
+
+        <Field
+          label="Company registration number"
+          id="companyRegNo"
+          name="companyRegNo"
+          hint="RJSC number, if incorporated"
+          error={err.companyRegNo?.[0]}
+        />
+
+        <TextareaField
+          label="Office address"
+          id="officeAddress"
+          name="officeAddress"
+          autoComplete="street-address"
+          rows={2}
+          required
+          error={err.officeAddress?.[0]}
+        />
+
+        <Field
+          label="City"
+          id="city"
+          name="city"
+          autoComplete="address-level2"
+          required
+          error={err.city?.[0]}
+        />
+
+        <Field
+          label="District"
+          id="district"
+          name="district"
+          autoComplete="address-level1"
+          error={err.district?.[0]}
+        />
+
+        <Field
+          label="Official email"
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          error={err.email?.[0]}
+        />
+
+        <Field
+          label="Office phone"
+          id="phone"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          hint="Bangladeshi mobile number"
+          required
+          error={err.phone?.[0]}
+        />
+
+        <Field
+          label="Website"
+          id="website"
+          name="website"
+          type="url"
+          autoComplete="url"
+          error={err.website?.[0]}
+        />
+
+        <Field
+          label="Facebook page"
+          id="facebookUrl"
+          name="facebookUrl"
+          type="url"
+          error={err.facebookUrl?.[0]}
+        />
+
+        <SelectField
           label="Membership type requested"
-          htmlFor="requestedType"
-          error={err.requestedType}
-          className="mt-4 sm:max-w-xs"
+          id="requestedType"
+          name="requestedType"
+          defaultValue="GENERAL"
+          error={err.requestedType?.[0]}
         >
-          <Select id="requestedType" name="requestedType" defaultValue="GENERAL">
-            <option value="GENERAL">General member</option>
-            <option value="ASSOCIATE">Associate member</option>
-          </Select>
-        </Field>
+          <option value="GENERAL">General member</option>
+          <option value="ASSOCIATE">Associate member</option>
+        </SelectField>
       </FormSection>
 
-      {/* ── Owner information ───────────────────────────────────────────── */}
+      {/* 2. Owner information */}
       <FormSection
-        icon={User}
+        step={2}
         title="Owner information"
         description="The person legally responsible for the agency. This account becomes the agency's primary portal login on approval."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Owner full name" htmlFor="ownerName" required error={err.ownerName}>
-            <Input id="ownerName" name="ownerName" required />
-          </Field>
+        <Field
+          label="Owner full name"
+          id="ownerName"
+          name="ownerName"
+          autoComplete="name"
+          required
+          error={err.ownerName?.[0]}
+        />
 
-          <Field label="Owner email" htmlFor="ownerEmail" required error={err.ownerEmail}>
-            <Input id="ownerEmail" name="ownerEmail" type="email" required />
-          </Field>
+        <Field
+          label="Owner email"
+          id="ownerEmail"
+          name="ownerEmail"
+          type="email"
+          autoComplete="email"
+          required
+          error={err.ownerEmail?.[0]}
+        />
 
-          <Field
-            label="Owner phone"
-            htmlFor="ownerPhone"
-            required
-            error={err.ownerPhone}
-            hint="Bangladeshi mobile number"
-          >
-            <Input id="ownerPhone" name="ownerPhone" type="tel" required />
-          </Field>
+        <Field
+          label="Owner phone"
+          id="ownerPhone"
+          name="ownerPhone"
+          type="tel"
+          autoComplete="tel"
+          hint="Bangladeshi mobile number"
+          required
+          error={err.ownerPhone?.[0]}
+        />
 
-          <Field
-            label="NID number"
-            htmlFor="ownerNid"
-            error={err.ownerNid}
-            hint="10, 13 or 17 digits"
-          >
-            <Input id="ownerNid" name="ownerNid" inputMode="numeric" />
-          </Field>
+        <Field
+          label="NID number"
+          id="ownerNid"
+          name="ownerNid"
+          inputMode="numeric"
+          hint="10, 13 or 17 digits"
+          error={err.ownerNid?.[0]}
+        />
 
-          <Field label="Passport number" htmlFor="ownerPassport" error={err.ownerPassport}>
-            <Input id="ownerPassport" name="ownerPassport" />
-          </Field>
-        </div>
+        <Field
+          label="Passport number"
+          id="ownerPassport"
+          name="ownerPassport"
+          error={err.ownerPassport?.[0]}
+        />
       </FormSection>
 
-      {/* ── Documents ───────────────────────────────────────────────────── */}
+      {/* 3. Supporting documents */}
       <FormSection
-        icon={FolderUp}
+        step={3}
         title="Supporting documents"
         description="PDF, JPG or PNG. All attached files in one submission must stay within 4 MB total. Documents are stored privately and visible only to the KOBAEC review team."
       >
-        <div className="space-y-5">
-          <FileUploader
+        <div className="space-y-5 sm:col-span-2">
+          <FileUpload
             name="doc_trade_license"
             label="Trade licence"
-            description="Required · current and valid"
+            hint="Required · PDF, JPG or PNG · current and valid (4 MB total submission limit)"
+            maxMb={4}
             required
+            error={err.doc_trade_license?.[0]}
           />
-          <FileUploader name="doc_owner_nid" label="Owner NID" description="Required · both sides" required />
-          <FileUploader name="doc_tin" label="TIN certificate" description="Optional" />
-          <FileUploader
+          <FileUpload
+            name="doc_owner_nid"
+            label="Owner NID"
+            hint="Required · PDF, JPG or PNG · both sides (4 MB total submission limit)"
+            maxMb={4}
+            required
+            error={err.doc_owner_nid?.[0]}
+          />
+          <FileUpload
+            name="doc_tin"
+            label="TIN certificate"
+            hint="Optional · PDF, JPG or PNG"
+            maxMb={4}
+          />
+          <FileUpload
             name="doc_company_reg"
             label="Company registration"
-            description="Optional · RJSC incorporation certificate"
+            hint="Optional · RJSC incorporation certificate"
+            maxMb={4}
           />
-          <FileUploader name="doc_owner_passport" label="Owner passport" description="Optional" />
-          <FileUploader
+          <FileUpload
+            name="doc_owner_passport"
+            label="Owner passport"
+            hint="Optional · PDF, JPG or PNG"
+            maxMb={4}
+          />
+          <FileUpload
             name="doc_office_photo"
             label="Office photographs"
-            description="Optional · exterior signage and interior"
+            hint="Optional · exterior signage and interior"
+            maxMb={4}
             multiple
           />
         </div>
       </FormSection>
 
-      {/* ── Membership fee ──────────────────────────────────────────────── */}
+      {/* 4. Membership fee payment */}
       <FormSection
-        icon={Receipt}
+        step={4}
         title="Membership fee payment"
         description="Pay the fee first, then record it here. Your application cannot be approved until the secretariat has checked the receipt against our records."
       >
-        {paymentConfigured ? (
-          <div className="rounded-lg border border-border bg-muted/40 p-4">
-            <p className="text-sm">
-              Amount due:{" "}
-              <strong className="text-base">
-                {new Intl.NumberFormat("en-BD", {
-                  style: "currency",
-                  currency,
-                  maximumFractionDigits: 0,
-                }).format(fee)}
-              </strong>
-            </p>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-              {paymentInstructions}
-            </p>
-          </div>
-        ) : (
-          <Alert
-            variant="warning"
-            title="Online payment details are not published yet"
-          >
-            Official bank and mobile-money accounts have not been configured by the
-            secretariat. Application submission is paused until payment details are
-            published — contact{" "}
-            <a href={`mailto:${secretariatEmail}`} className="font-medium underline">
+        <PaymentDetails
+          amount={formattedFee}
+          methods={
+            paymentConfigured
+              ? [{ label: "Payment instructions", value: paymentInstructions }]
+              : []
+          }
+        />
+
+        {!paymentConfigured && (
+          <p className="text-sm text-muted-foreground sm:col-span-2">
+            Official bank and mobile-money accounts have not been configured yet.
+            Application submission is paused until published — contact{" "}
+            <a
+              href={`mailto:${secretariatEmail}`}
+              className="font-medium text-foreground underline underline-offset-2"
+            >
               {secretariatEmail}
             </a>{" "}
             for assistance.
-          </Alert>
+          </p>
         )}
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Amount paid"
-            htmlFor="paymentAmount"
-            required
-            error={err.paymentAmount}
-            hint={`In ${currency}. Enter what you actually transferred.`}
-          >
-            <Input
-              id="paymentAmount"
-              name="paymentAmount"
-              type="number"
-              min={1}
-              step="0.01"
-              defaultValue={fee}
-              required
-            />
-          </Field>
+        <Field
+          label="Amount paid"
+          id="paymentAmount"
+          name="paymentAmount"
+          type="number"
+          min={1}
+          step="0.01"
+          defaultValue={fee}
+          required
+          hint={`In ${currency}. Enter what you actually transferred.`}
+          error={err.paymentAmount?.[0]}
+        />
 
-          <Field
-            label="How you paid"
-            htmlFor="paymentMethod"
-            required
-            error={err.paymentMethod}
-          >
-            <Select id="paymentMethod" name="paymentMethod" defaultValue="BANK_TRANSFER" required>
-              <option value="BANK_TRANSFER">Bank transfer</option>
-              <option value="BKASH">bKash</option>
-              <option value="NAGAD">Nagad</option>
-              <option value="ROCKET">Rocket</option>
-              <option value="CHEQUE">Cheque</option>
-              <option value="CASH">Cash</option>
-            </Select>
-          </Field>
+        <SelectField
+          label="How you paid"
+          id="paymentMethod"
+          name="paymentMethod"
+          defaultValue="BANK_TRANSFER"
+          required
+          error={err.paymentMethod?.[0]}
+        >
+          <option value="BANK_TRANSFER">Bank transfer</option>
+          <option value="BKASH">bKash</option>
+          <option value="NAGAD">Nagad</option>
+          <option value="ROCKET">Rocket</option>
+          <option value="CHEQUE">Cheque</option>
+          <option value="CASH">Cash</option>
+        </SelectField>
 
-          <Field
-            label="Transaction ID or reference"
-            htmlFor="paymentTransactionRef"
-            required
-            error={err.paymentTransactionRef}
-            hint="The TrxID, cheque number or bank reference shown on your receipt."
-          >
-            <Input id="paymentTransactionRef" name="paymentTransactionRef" required />
-          </Field>
+        <Field
+          label="Transaction ID or reference"
+          id="paymentTransactionRef"
+          name="paymentTransactionRef"
+          required
+          hint="The TrxID, cheque number or bank reference shown on your receipt."
+          error={err.paymentTransactionRef?.[0]}
+        />
 
-          <Field
-            label="Date paid"
-            htmlFor="paymentDate"
-            required
-            error={err.paymentDate}
-          >
-            <Input
-              id="paymentDate"
-              name="paymentDate"
-              type="date"
-              max={new Date().toISOString().slice(0, 10)}
-              required
-            />
-          </Field>
-        </div>
+        <Field
+          label="Date paid"
+          id="paymentDate"
+          name="paymentDate"
+          type="date"
+          max={todayIso || undefined}
+          required
+          error={err.paymentDate?.[0]}
+        />
 
-        <div className="mt-5">
-          <FileUploader
+        <div className="sm:col-span-2">
+          <FileUpload
             name="doc_payment_receipt"
             label="Payment receipt"
-            description="Required · bank slip, bKash/Nagad confirmation screenshot or stamped receipt. The transaction ID must be readable."
+            hint="Required · bank slip, bKash/Nagad confirmation screenshot or stamped receipt (4 MB max total)"
+            maxMb={4}
             required
+            error={err.doc_payment_receipt?.[0]}
           />
         </div>
       </FormSection>
 
-      {/* ── Rules and regulations ───────────────────────────────────────── */}
+      {/* 5. Rules and regulations */}
       <FormSection
-        icon={ScrollText}
+        step={5}
         title="KOBAEC Rules and Regulations"
         description="Every member agency accepts these in full on joining. Read the document, then sign below."
       >
-        <p lang="bn" className="text-sm font-medium">মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          The governing rules of the Korea Bangladesh Education Council — 30 sections
-          covering member independence, student management, ethical standards,
-          advertising, the code of conduct, complaints and disciplinary procedure. Read
-          KOBAEC&apos;s published policies before signing.
-        </p>
-
-        {rulesPdfUrl ? (
-          <DocumentReader
-            src={rulesPdfUrl}
-            title="মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা"
-            className="mt-3"
-          />
-        ) : (
-          <div className="mt-3 rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-            The compiled PDF rulebook is not attached yet. Review all published policies on the{" "}
-            <Link href="/policies" className="font-medium text-foreground underline underline-offset-2">
-              Policies &amp; regulations page
-            </Link>{" "}
-            before accepting below.
-          </div>
-        )}
-
-        {rulesVersion && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            You are signing version {rulesVersion}. This is recorded against your
-            application, so a later revision cannot change what you agreed to.
+        <div className="sm:col-span-2">
+          <p lang="bn" className="text-sm font-medium">
+            মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা
           </p>
-        )}
+          <p className="mt-1 text-sm text-muted-foreground">
+            The governing rules of the Korea Bangladesh Education Council — 30 sections
+            covering member independence, student management, ethical standards,
+            advertising, the code of conduct, complaints and disciplinary procedure. Read
+            KOBAEC&apos;s published policies before signing.
+          </p>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-3">
-          <Checkbox id="rulesAccepted" name="rulesAccepted" required className="mt-0.5" />
-          <span className="text-sm">
-            I have read the KOBAEC Rules and Regulations in full, I accept them on behalf
-            of the agency named above, and I understand that breaching them may lead to
-            suspension or termination of membership.
-          </span>
-        </label>
+          {rulesPdfUrl ? (
+            <DocumentReader
+              src={rulesPdfUrl}
+              title="মৌলিক উদ্দেশ্য, নীতিমালা ও বিধিমালা"
+              className="mt-3"
+            />
+          ) : (
+            <div className="mt-3 rounded-ds-control border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+              The compiled PDF rulebook is not attached yet. Review all published policies on the{" "}
+              <Link
+                href="/policies"
+                className="font-medium text-foreground underline underline-offset-2"
+              >
+                Policies &amp; regulations page
+              </Link>{" "}
+              before accepting below.
+            </div>
+          )}
+
+          {rulesVersion && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              You are signing version {rulesVersion}. This is recorded against your
+              application, so a later revision cannot change what you agreed to.
+            </p>
+          )}
+        </div>
+
+        <CheckboxField
+          id="rulesAccepted"
+          name="rulesAccepted"
+          required
+          label="I have read the KOBAEC Rules and Regulations in full, I accept them on behalf of the agency named above, and I understand that breaching them may lead to suspension or termination of membership."
+        />
         {err.rulesAccepted && (
-          <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+          <p className="text-sm font-medium text-ds-danger-ink sm:col-span-2" role="alert">
             {err.rulesAccepted[0]}
           </p>
         )}
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Full name of the person signing"
-            htmlFor="signatoryName"
-            required
-            error={err.signatoryName}
-          >
-            <Input id="signatoryName" name="signatoryName" required autoComplete="name" />
-          </Field>
-          <Field
-            label="Position held"
-            htmlFor="signatoryRole"
-            required
-            error={err.signatoryRole}
-            hint="e.g. Proprietor, Managing Director, Chairman."
-          >
-            <Input id="signatoryRole" name="signatoryRole" required />
-          </Field>
-        </div>
+        <Field
+          label="Full name of the person signing"
+          id="signatoryName"
+          name="signatoryName"
+          autoComplete="name"
+          required
+          error={err.signatoryName?.[0]}
+        />
 
-        <div className="mt-4">
+        <Field
+          label="Position held"
+          id="signatoryRole"
+          name="signatoryRole"
+          hint="e.g. Proprietor, Managing Director, Chairman."
+          required
+          error={err.signatoryRole?.[0]}
+        />
+
+        <div className="min-w-0 sm:col-span-2">
           <SignaturePad
             name="signature"
             label="Signature"
@@ -490,13 +534,13 @@ export function ApplicationForm({
         </div>
       </FormSection>
 
-      {/* ── Declaration ─────────────────────────────────────────────────── */}
+      {/* 6. Declaration */}
       <FormSection
-        icon={ShieldCheck}
+        step={6}
         title="Declaration"
         description="Read carefully. A false declaration is grounds for rejection or, after admission, termination of membership."
       >
-        <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
+        <div className="rounded-ds-control border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground sm:col-span-2">
           <p>I confirm that:</p>
           <ul className="mt-2 space-y-1.5">
             <li>
@@ -520,63 +564,31 @@ export function ApplicationForm({
           </ul>
         </div>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-3">
-          <Checkbox id="declaration" name="declaration" required className="mt-0.5" />
-          <span className="text-sm">
-            I have read and accept the declaration above, and I am authorised to submit
-            this application on behalf of the agency.
-          </span>
-        </label>
+        <CheckboxField
+          id="declaration"
+          name="declaration"
+          required
+          label="I have read and accept the declaration above, and I am authorised to submit this application on behalf of the agency."
+        />
         {err.declaration && (
-          <p className="mt-1.5 text-xs font-medium text-destructive" role="alert">
+          <p className="text-sm font-medium text-ds-danger-ink sm:col-span-2" role="alert">
             {err.declaration[0]}
           </p>
         )}
       </FormSection>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          You will receive a reference number by email immediately after submitting.
-        </p>
+      <FormActions note="You will receive a reference number by email immediately after submitting.">
         <SubmitButton
           size="lg"
           disabled={!paymentConfigured}
+          label={
+            paymentConfigured
+              ? "Submit application"
+              : "Submission paused until payment details are set"
+          }
           pendingLabel="Submitting application…"
-        >
-          {paymentConfigured
-            ? "Submit application"
-            : "Submission paused until payment details are set"}
-        </SubmitButton>
-      </div>
+        />
+      </FormActions>
     </form>
-  );
-}
-
-function FormSection({
-  icon: Icon,
-  title,
-  description,
-  children,
-}: {
-  icon: React.ElementType;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card>
-      <CardContent className="p-6">
-        <div className="mb-5 flex gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
-            <Icon className="size-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="font-semibold">{title}</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
-          </div>
-        </div>
-        {children}
-      </CardContent>
-    </Card>
   );
 }

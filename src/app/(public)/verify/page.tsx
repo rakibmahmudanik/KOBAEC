@@ -95,12 +95,13 @@ export default async function VerifyPage({
                 aria-hidden="true"
               />
               <Input
+                id="verify-membership-id"
                 name="id"
                 defaultValue={raw ?? ""}
                 placeholder="KOBAEC-2026-001"
                 aria-label="Membership ID"
                 aria-invalid={Boolean(inputError)}
-                className="h-11 pl-9 font-mono uppercase"
+                className="h-12 pl-9 font-mono uppercase"
                 autoComplete="off"
                 required
               />
@@ -112,7 +113,7 @@ export default async function VerifyPage({
           </form>
 
           {inputError && (
-            <p className="mt-3 text-sm font-medium text-destructive" role="alert">
+            <p className="mt-3 text-sm font-medium text-ds-danger-ink" role="alert">
               {inputError}
             </p>
           )}

@@ -152,8 +152,8 @@ export function SignaturePad({
 
       <div
         className={cn(
-          "relative overflow-hidden rounded-lg border-2 border-dashed bg-white",
-          message ? "border-destructive" : "border-input",
+          "relative overflow-hidden rounded-ds-control border-2 border-dashed bg-white",
+          message ? "border-destructive" : "border-ds-line-strong",
         )}
       >
         <canvas

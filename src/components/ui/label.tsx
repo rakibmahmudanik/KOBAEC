@@ -55,10 +55,10 @@ export function Field({
       </Label>
       {children}
       {hint && !message && (
-        <p className="text-xs text-muted-foreground">{hint}</p>
+        <p className="text-sm text-muted-foreground">{hint}</p>
       )}
       {message && (
-        <p className="text-xs font-medium text-destructive" role="alert">
+        <p className="text-sm font-medium text-ds-danger-ink" role="alert">
           {message}
         </p>
       )}

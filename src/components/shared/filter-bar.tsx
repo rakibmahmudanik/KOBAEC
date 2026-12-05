@@ -25,6 +25,7 @@ export function SearchInput({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const fieldId = React.useId();
   const [value, setValue] = React.useState(searchParams.get(paramName) ?? "");
 
   React.useEffect(() => {
@@ -51,12 +52,14 @@ export function SearchInput({
         aria-hidden="true"
       />
       <Input
+        id={fieldId}
+        name={paramName}
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="pl-9"
+        className="h-10 pl-9 text-sm"
       />
       {value && (
         <button
@@ -91,6 +94,7 @@ export function FilterSelect({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const fieldId = React.useId();
   const current = searchParams.get(paramName) ?? "";
 
   function onChange(value: string) {
@@ -103,10 +107,12 @@ export function FilterSelect({
 
   return (
     <Select
+      id={fieldId}
+      name={paramName}
       value={current}
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
-      className={cn("w-auto min-w-40", className)}
+      className={cn("h-10 w-auto min-w-36 text-sm", className)}
     >
       <option value="">{allLabel}</option>
       {options.map((opt) => (
