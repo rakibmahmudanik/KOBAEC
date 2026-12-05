@@ -12,7 +12,10 @@ import { StatusBadge, BooleanBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { formatDateTime, humanizeEnum } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "My account" };
+export const metadata: Metadata = {
+  title: "My account",
+  robots: { index: false, follow: false },
+};
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage() {

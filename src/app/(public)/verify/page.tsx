@@ -17,13 +17,25 @@ import { Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Verify a member agency",
-  description:
-    "Confirm whether an education consultancy agency holds current KOBAEC membership. Enter the membership ID to see live status, good standing and expiry.",
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string }>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const query = params.id?.trim();
+
+  return pageMetadata({
+    title: query ? `Verification: ${query}` : "Verify a member agency",
+    description:
+      "Confirm whether an education consultancy agency holds current KOBAEC membership. Enter the membership ID to see live status, good standing and expiry.",
+    path: "/verify",
+    noIndex: Boolean(query),
+  });
+}
 
 // Verification must never be served stale — a suspension has to show immediately.
 export const dynamic = "force-dynamic";

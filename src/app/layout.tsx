@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "sonner";
 
+import { SITE } from "@/lib/seo/metadata";
+
 import "./globals.css";
 
 const inter = Inter({
@@ -12,6 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
     default: "KOBAEC — Korea Bangladesh Education Council",
     template: "%s · KOBAEC",

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, MapPin, ShieldCheck } from "lucide-react";
 import type { Prisma } from "@prisma/client";
@@ -11,12 +10,14 @@ import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SearchInput, FilterSelect, FilterBar } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Member agencies",
   description:
-    "The official directory of KOBAEC member education consultancy agencies. Search by name, membership ID or city, and confirm current membership status.",
-};
+    "Official directory of KOBAEC member education consultancy agencies. Search by name, membership ID or city, and confirm live membership status.",
+  path: "/members",
+});
 
 export const revalidate = 120;
 

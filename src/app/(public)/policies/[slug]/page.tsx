@@ -11,6 +11,8 @@ import { PolicyContent } from "@/components/shared/policy-content";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 import { policyPdfUrl } from "@/lib/policy-pdf";
 import { DocumentReader } from "@/components/shared/document-reader";
+import { JsonLd, breadcrumbSchema } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 600;
 
@@ -49,14 +51,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const policy = await getPolicy(slug);
-  if (!policy) return { title: "Policy not found" };
+  if (!policy) {
+    return pageMetadata({
+      title: "Policy not found",
+      description: "Requested policy document could not be found.",
+      path: `/policies/${slug}`,
+      noIndex: true,
+    });
+  }
 
-  return {
+  return pageMetadata({
     title: policy.title,
     description:
       policy.summary ??
       `${policy.title} — a published KOBAEC policy binding on all member agencies.`,
-  };
+    path: `/policies/${policy.slug}`,
+  });
 }
 
 export default async function PublicPolicyPage({
@@ -83,6 +93,13 @@ export default async function PublicPolicyPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Policies", path: "/policies" },
+          { name: policy.title, path: `/policies/${policy.slug}` },
+        ])}
+      />
       <Link
         href="/policies"
         className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"

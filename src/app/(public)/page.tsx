@@ -17,13 +17,24 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { isPublicImageUrl } from "@/lib/public-media";
+import { getOrgProfile } from "@/lib/settings";
+import { JsonLd, organizationSchema } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
+
+export const metadata = pageMetadata({
+  title: "KOBAEC — Korea Bangladesh Education Council",
+  description:
+    "Association of verified Bangladeshi education consultancy agencies working on Korean university admissions and visa processing. Confirm live membership and standards.",
+  path: "/",
+});
 
 // Homepage figures change when membership changes, not per request.
 export const revalidate = 300;
 
 export default async function HomePage() {
   const [
+    org,
     totalMembers,
     activeMembers,
     cities,
@@ -32,6 +43,7 @@ export default async function HomePage() {
     publicPolicies,
     executives,
   ] = await Promise.all([
+    getOrgProfile(),
     prisma.agency.count({ where: { deletedAt: null, membershipId: { not: null } } }),
     prisma.agency.count({ where: { deletedAt: null, status: "ACTIVE" } }),
     prisma.agency.findMany({
@@ -115,6 +127,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={organizationSchema(org.email, "/kobaec-logo.png")} />
       {/* ── Hero ───────────────────────────────────────────────────────── */}
       <section className="relative overflow-hidden border-b border-border bg-brand-900 text-white">
         <div

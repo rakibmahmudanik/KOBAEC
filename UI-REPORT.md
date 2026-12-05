@@ -95,4 +95,16 @@
 - **Where to inspect:** `/apply`, `/verify`, `/members` & `/news` filters, `/login`, `/portal/*`, `/admin/*`.
 - **Checks run:** `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Note on form submission:** Full `/apply` submission remains paused server-side (`submitMembershipApplication()`) until real bank/mobile-money accounts are entered in `/admin/settings`.
+- **Commit:** `2f42242`
+
+### Step 6: Metadata, Structured Data, Sitemap, Robots & OpenGraph
+- **Files added/changed:**
+  - `src/app/layout.tsx`: added `metadataBase: new URL(SITE.url)`.
+  - `src/app/robots.ts`: allows public pages, disallows `/admin`, `/portal`, `/account`, `/notifications`, `/api/`, auth/reset/verify/apply-status routes, points to `/sitemap.xml`.
+  - `src/app/sitemap.ts`: dynamic sitemap listing core public routes, conditional `/executive-committee`, publicly listed agencies, published public policies, and published announcements (`revalidate = 3600`).
+  - `src/app/opengraph-image.tsx`: 1200x630 navy institutional OpenGraph social image.
+  - `src/app/(public)/*`: applied `pageMetadata()` (canonicals, OG/Twitter tags, unique titles without repeating `"KOBAEC · KOBAEC"` on `/about`), `organizationSchema` JSON-LD on `/`, `breadcrumbSchema` JSON-LD on `/members/[slug]`, `/policies/[slug]`, `/news/[slug]`, `articleSchema` JSON-LD on `/news/[slug]`, and `noIndex: true` on `/verify?id=...` query results.
+  - `src/app/(auth)/layout.tsx`, `src/app/portal/layout.tsx`, `src/app/admin/layout.tsx`, `src/app/account/page.tsx`, `src/app/notifications/page.tsx`: added `robots: { index: false, follow: false }`.
+- **Where to inspect:** View page source `<title>`, `<link rel="canonical">`, `<meta name="robots">`, `<script type="application/ld+json">`, plus `/robots.txt`, `/sitemap.xml`, and `/opengraph-image`.
+- **Checks run:** `npx next build` (exit 0; `/robots.txt`, `/sitemap.xml`, `/opengraph-image` generated), `npm run lint` (exit 0), `npm run typecheck` (exit 0).
 - **Commit:** pending

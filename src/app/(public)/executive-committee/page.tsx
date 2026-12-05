@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Mail, Phone, User } from "lucide-react";
 
 import { prisma } from "@/lib/prisma";
@@ -6,13 +5,15 @@ import { CalendarIcon, CardGrid, ProfileCard } from "@/components/ds";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { isPublicImageUrl } from "@/lib/public-media";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Executive committee",
   description:
     "The elected KOBAEC executive committee responsible for policy, membership decisions and disciplinary matters.",
-};
+  path: "/executive-committee",
+});
 
 export const revalidate = 3600;
 

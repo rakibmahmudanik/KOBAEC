@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Target, Eye, Scale, Users, ShieldCheck, GraduationCap } from "lucide-react";
 
@@ -6,12 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/shared/page-header";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "About KOBAEC",
+export const metadata = pageMetadata({
+  title: "About us",
   description:
     "KOBAEC is the association of Bangladeshi education consultancy agencies working on Korean university admission, application processing and visa services.",
-};
+  path: "/about",
+});
 
 export const revalidate = 3600;
 

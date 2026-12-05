@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ScrollText, ArrowRight } from "lucide-react";
 
@@ -7,13 +6,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Policies & regulations",
   description:
-    "The published standards every KOBAEC member agency operates under — code of conduct, recruitment, advertising, document ethics, complaints and discipline.",
-};
+    "Published standards every KOBAEC member agency operates under — code of conduct, recruitment, advertising, document ethics, complaints and discipline.",
+  path: "/policies",
+});
 
 export const revalidate = 600;
 

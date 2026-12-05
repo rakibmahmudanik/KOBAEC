@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { FileCheck2, Info } from "lucide-react";
 
@@ -10,13 +9,15 @@ import { Button } from "@/components/ui/button";
 import { getSettings, getOrgProfile, isPaymentInstructionsConfigured } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { policyPdfUrl } from "@/lib/policy-pdf";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatCurrency } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Apply for membership",
   description:
     "Apply for KOBAEC membership. Registered Bangladeshi education consultancy agencies working on Korean admissions and visa processing may submit an application for review.",
-};
+  path: "/apply",
+});
 
 export const dynamic = "force-dynamic";
 

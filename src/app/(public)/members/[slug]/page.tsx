@@ -18,6 +18,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { JsonLd, breadcrumbSchema } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate } from "@/lib/utils";
 
 export const revalidate = 120;
@@ -62,12 +64,20 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const agency = await getAgency(slug);
-  if (!agency) return { title: "Agency not found" };
+  if (!agency) {
+    return pageMetadata({
+      title: "Agency not found",
+      description: "Requested member agency profile could not be found.",
+      path: `/members/${slug}`,
+      noIndex: true,
+    });
+  }
 
-  return {
+  return pageMetadata({
     title: agency.name,
     description: `${agency.name} — KOBAEC member agency ${agency.membershipId}, based in ${agency.city}. Verify current membership status and contact details.`,
-  };
+    path: `/members/${agency.slug}`,
+  });
 }
 
 export default async function AgencyProfilePage({
@@ -84,6 +94,13 @@ export default async function AgencyProfilePage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Members", path: "/members" },
+          { name: agency.name, path: `/members/${agency.slug}` },
+        ])}
+      />
       <Link
         href="/members"
         className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"

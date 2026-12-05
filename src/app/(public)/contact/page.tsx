@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail, Phone, MapPin, ShieldAlert, AlertOctagon, HelpCircle } from "lucide-react";
 
@@ -7,12 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { SectionHeading } from "@/components/shared/page-header";
 import { getOrgProfile } from "@/lib/settings";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Contact",
+export const metadata = pageMetadata({
+  title: "Contact the secretariat",
   description:
     "Contact the KOBAEC secretariat — general enquiries, membership questions, verification concerns and complaints about member agencies.",
-};
+  path: "/contact",
+});
 
 export const revalidate = 3600;
 

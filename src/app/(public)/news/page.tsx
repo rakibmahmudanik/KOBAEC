@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { Megaphone, Pin } from "lucide-react";
 import type { Prisma } from "@prisma/client";
@@ -11,13 +10,15 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, FilterBar, SearchInput } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "News & announcements",
   description:
     "Official KOBAEC news, embassy and immigration updates, policy changes and association notices.",
-};
+  path: "/news",
+});
 
 export const revalidate = 300;
 

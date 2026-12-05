@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { PolicyContent } from "@/components/shared/policy-content";
+import { articleSchema, breadcrumbSchema, JsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum, formatBytes } from "@/lib/utils";
 
 export const revalidate = 300;
@@ -43,13 +45,22 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const item = await getAnnouncement(slug);
-  if (!item) return { title: "Announcement not found" };
+  if (!item) {
+    return pageMetadata({
+      title: "Announcement not found",
+      description: "Requested announcement could not be found.",
+      path: `/news/${slug}`,
+      noIndex: true,
+    });
+  }
 
-  return {
+  return pageMetadata({
     title: item.title,
-    description: item.summary ?? undefined,
-    openGraph: { title: item.title, description: item.summary ?? undefined },
-  };
+    description:
+      item.summary ??
+      `${item.title} — official KOBAEC notice and announcement.`,
+    path: `/news/${slug}`,
+  });
 }
 
 export default async function NewsArticlePage({
@@ -63,6 +74,22 @@ export default async function NewsArticlePage({
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "News", path: "/news" },
+          { name: item.title, path: `/news/${slug}` },
+        ])}
+      />
+      {item.publishedAt && (
+        <JsonLd
+          data={articleSchema({
+            title: item.title,
+            path: `/news/${slug}`,
+            published: item.publishedAt,
+          })}
+        />
+      )}
       <Link
         href="/news"
         className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
