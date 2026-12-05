@@ -581,10 +581,11 @@ export function ApplicationForm({
         <SubmitButton
           size="lg"
           disabled={!paymentConfigured}
+          className="w-full sm:w-auto"
           label={
             paymentConfigured
               ? "Submit application"
-              : "Submission paused until payment details are set"
+              : "Submission currently paused"
           }
           pendingLabel="Submitting application…"
         />

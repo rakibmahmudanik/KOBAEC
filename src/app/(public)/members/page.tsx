@@ -187,7 +187,7 @@ export default async function MembersDirectoryPage({
                         <dd className="font-mono font-medium">{agency.membershipId}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Good standing</dt>
+                        <dt className="text-muted-foreground">Standing</dt>
                         <dd>
                           <StatusBadge
                             status={
