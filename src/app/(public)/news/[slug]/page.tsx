@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,30 +15,36 @@ import { formatDate, humanizeEnum, formatBytes } from "@/lib/utils";
 
 export const revalidate = 300;
 
-const getAnnouncement = cache(async (slug: string) => {
-  return prisma.announcement.findFirst({
-    where: {
-      slug,
-      deletedAt: null,
-      isPublic: true,
-      publishedAt: { not: null, lte: new Date() },
-    },
-    select: {
-      id: true,
-      title: true,
-      summary: true,
-      content: true,
-      priority: true,
-      category: true,
-      publishedAt: true,
-      author: { select: { name: true } },
-      attachments: {
-        where: { deletedAt: null },
-        select: { id: true, fileKey: true, fileName: true, fileSize: true },
+const getCachedAnnouncement = unstable_cache(
+  async (slug: string) => {
+    return prisma.announcement.findFirst({
+      where: {
+        slug,
+        deletedAt: null,
+        isPublic: true,
+        publishedAt: { not: null, lte: new Date() },
       },
-    },
-  });
-});
+      select: {
+        id: true,
+        title: true,
+        summary: true,
+        content: true,
+        priority: true,
+        category: true,
+        publishedAt: true,
+        author: { select: { name: true } },
+        attachments: {
+          where: { deletedAt: null },
+          select: { id: true, fileKey: true, fileName: true, fileSize: true },
+        },
+      },
+    });
+  },
+  ["public-news-detail"],
+  { revalidate: 300, tags: ["announcements"] },
+);
+
+const getAnnouncement = cache((slug: string) => getCachedAnnouncement(slug));
 
 export async function generateMetadata({
   params,
@@ -110,7 +117,7 @@ export default async function NewsArticlePage({
 
       <p className="mt-3 text-sm text-muted-foreground">
         Published{" "}
-        <time dateTime={item.publishedAt?.toISOString()}>
+        <time dateTime={item.publishedAt ? new Date(item.publishedAt).toISOString() : undefined}>
           {formatDate(item.publishedAt)}
         </time>
         {item.author && <> · {item.author.name}</>}

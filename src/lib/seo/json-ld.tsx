@@ -16,8 +16,12 @@ export const breadcrumbSchema = (items: { name: string; path: string }[]) => ({
   itemListElement: items.map((i, n) => ({ "@type": "ListItem", position: n + 1, name: i.name, item: new URL(i.path, SITE.url).toString() })),
 });
 
-export const articleSchema = (a: { title: string; path: string; published: Date; updated?: Date }) => ({
-  "@context": "https://schema.org", "@type": "NewsArticle", headline: a.title, mainEntityOfPage: new URL(a.path, SITE.url).toString(),
-  datePublished: a.published.toISOString(), dateModified: (a.updated ?? a.published).toISOString(),
-  publisher: { "@type": "Organization", name: SITE.legalName },
-});
+export const articleSchema = (a: { title: string; path: string; published: Date | string; updated?: Date | string }) => {
+  const published = new Date(a.published).toISOString();
+  const modified = new Date(a.updated ?? a.published).toISOString();
+  return {
+    "@context": "https://schema.org", "@type": "NewsArticle", headline: a.title, mainEntityOfPage: new URL(a.path, SITE.url).toString(),
+    datePublished: published, dateModified: modified,
+    publisher: { "@type": "Organization", name: SITE.legalName },
+  };
+};

@@ -112,7 +112,7 @@ function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>)
 /** Placeholder that mirrors a DataTable while its data loads. */
 function TableSkeleton({ rows = 5, cols = 5 }: { rows?: number; cols?: number }) {
   return (
-    <div className="rounded-xl border border-border bg-card">
+    <div className="rounded-ds-card border border-border bg-card shadow-ds-card">
       <div className="border-b border-border p-4">
         <Skeleton className="h-4 w-32" />
       </div>

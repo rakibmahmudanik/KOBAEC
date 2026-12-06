@@ -22,9 +22,9 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center gap-4 px-4 sm:h-20 sm:px-6 lg:px-8">
         <Link href="/" aria-label="KOBAEC home">
-          <KobaecWordmark />
+          <KobaecWordmark logoClassName="h-12 sm:h-13 w-auto" />
         </Link>
 
         <nav className="ml-auto hidden items-center gap-0.5 lg:flex" aria-label="Primary">
@@ -38,10 +38,10 @@ export function PublicHeader({
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm transition-colors",
+                  "rounded-md px-2.5 py-2 text-sm transition-colors",
                   active
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "font-semibold text-foreground"
+                    : "font-medium text-muted-foreground hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -52,17 +52,17 @@ export function PublicHeader({
 
         <div className="ml-auto flex items-center gap-2 lg:ml-2">
           {session ? (
-            <Button asChild size="sm" className="hidden sm:inline-flex">
+            <Button asChild size="sm" className="hidden h-10 px-4 sm:inline-flex">
               <Link href={session.dashboardHref} prefetch={false}>
                 Go to dashboard
               </Link>
             </Button>
           ) : (
             <>
-              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+              <Button asChild variant="ghost" size="sm" className="hidden h-10 sm:inline-flex">
                 <Link href="/login">Member login</Link>
               </Button>
-              <Button asChild size="sm" className="hidden sm:inline-flex">
+              <Button asChild size="sm" className="hidden h-10 px-4 sm:inline-flex">
                 <Link href="/apply">Apply for membership</Link>
               </Button>
             </>
@@ -119,7 +119,7 @@ export function PublicHeader({
 
       {/* Persistent verification entry point — the single most common public task. */}
       <div className="border-t border-border bg-brand-50 dark:bg-brand-950/40">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2 text-xs sm:px-6 lg:px-8">
           <ShieldCheck
             className="size-3.5 shrink-0 text-brand-700 dark:text-brand-300"
             aria-hidden="true"

@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,33 +18,39 @@ import { pageMetadata } from "@/lib/seo/metadata";
 
 export const revalidate = 600;
 
-const getPolicy = cache(async (slug: string) => {
-  return prisma.policy.findFirst({
-    where: { slug, deletedAt: null, isPublic: true },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      category: true,
-      summary: true,
-      versions: {
-        orderBy: { versionNumber: "desc" },
-        select: {
-          id: true,
-          version: true,
-          versionNumber: true,
-          status: true,
-          content: true,
-          changeSummary: true,
-          publishedAt: true,
-          effectiveAt: true,
-          supersededAt: true,
-          pdfFileKey: true,
+const getCachedPolicy = unstable_cache(
+  async (slug: string) => {
+    return prisma.policy.findFirst({
+      where: { slug, deletedAt: null, isPublic: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        category: true,
+        summary: true,
+        versions: {
+          orderBy: { versionNumber: "desc" },
+          select: {
+            id: true,
+            version: true,
+            versionNumber: true,
+            status: true,
+            content: true,
+            changeSummary: true,
+            publishedAt: true,
+            effectiveAt: true,
+            supersededAt: true,
+            pdfFileKey: true,
+          },
         },
       },
-    },
-  });
-});
+    });
+  },
+  ["public-policy-detail"],
+  { revalidate: 600, tags: ["policies"] },
+);
+
+const getPolicy = cache((slug: string) => getCachedPolicy(slug));
 
 export async function generateMetadata({
   params,

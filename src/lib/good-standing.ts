@@ -50,31 +50,40 @@ export type StandingResult = {
 };
 
 export async function evaluateStanding(agencyId: string): Promise<StandingResult> {
-  const settings = await getSettings([
-    "standing.requireFeePaid",
-    "standing.requireDocumentsValid",
-    "standing.requirePoliciesAccepted",
-    "standing.requireNoCriticalDiscipline",
-  ]);
-
-  const agency = await prisma.agency.findUnique({
-    where: { id: agencyId },
-    include: {
-      memberships: {
-        where: { deletedAt: null },
-        orderBy: { expiryDate: "desc" },
-        take: 1,
-      },
-      documents: { where: { deletedAt: null } },
-      disciplinaryActions: {
-        where: {
-          status: "ACTIVE",
-          type: { in: ["TEMPORARY_SUSPENSION", "MEMBERSHIP_TERMINATION"] },
+  const [settings, agency] = await Promise.all([
+    getSettings([
+      "standing.requireFeePaid",
+      "standing.requireDocumentsValid",
+      "standing.requirePoliciesAccepted",
+      "standing.requireNoCriticalDiscipline",
+    ]),
+    prisma.agency.findUnique({
+      where: { id: agencyId },
+      select: {
+        id: true,
+        status: true,
+        standingOverride: true,
+        memberships: {
+          where: { deletedAt: null },
+          orderBy: { expiryDate: "desc" },
+          take: 1,
+          select: { status: true, expiryDate: true, feePaid: true },
         },
+        documents: {
+          where: { deletedAt: null },
+          select: { type: true, status: true, expiryDate: true },
+        },
+        disciplinaryActions: {
+          where: {
+            status: "ACTIVE",
+            type: { in: ["TEMPORARY_SUSPENSION", "MEMBERSHIP_TERMINATION"] },
+          },
+          select: { id: true },
+        },
+        policyAcceptances: { select: { policyVersionId: true } },
       },
-      policyAcceptances: { select: { policyVersionId: true } },
-    },
-  });
+    }),
+  ]);
 
   if (!agency) throw new Error(`Agency ${agencyId} not found`);
 

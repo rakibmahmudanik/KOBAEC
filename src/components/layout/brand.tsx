@@ -39,9 +39,11 @@ export function KobaecMark({ className }: { className?: string }) {
 
 export function KobaecWordmark({
   className,
+  logoClassName,
   showTagline = false,
 }: {
   className?: string;
+  logoClassName?: string;
   showTagline?: boolean;
 }) {
   return (
@@ -52,9 +54,9 @@ export function KobaecWordmark({
           alt="KOBAEC — Korea Bangladesh Education Council"
           width={1066}
           height={825}
-          sizes="140px"
+          sizes="160px"
           priority
-          className="h-11 w-auto"
+          className={cn("h-11 w-auto", logoClassName)}
         />
       </span>
       {showTagline && (

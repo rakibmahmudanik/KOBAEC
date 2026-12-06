@@ -62,14 +62,14 @@ export function SearchInput({
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-11 rounded-full border-transparent bg-card pl-10 pr-9 text-sm shadow-ds-card hover:border-border focus-visible:border-ring"
+        className="h-11 rounded-ds-control border-border bg-background pl-10 pr-9 text-sm shadow-none hover:border-foreground/40 focus-visible:border-ring"
       />
       {value && (
         <button
           type="button"
           onClick={() => setValue("")}
           aria-label="Clear search"
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-ds-control p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="size-3.5" />
         </button>
@@ -116,7 +116,7 @@ export function FilterSelect({
       onChange={(e) => onChange(e.target.value)}
       aria-label={label}
       className={cn(
-        "h-11 w-full rounded-full border-transparent bg-card px-4 pr-10 text-sm font-medium shadow-ds-card hover:border-border focus-visible:border-ring sm:w-auto sm:min-w-40",
+        "h-11 w-full rounded-ds-control border-border bg-background px-3.5 pr-10 text-sm font-medium shadow-none hover:border-foreground/40 focus-visible:border-ring sm:w-auto sm:min-w-40",
         className,
       )}
     >
@@ -145,24 +145,22 @@ export function FilterBar({
   return (
     <div
       className={cn(
-        "mb-6 rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift",
+        "mb-6 flex flex-col gap-2.5 rounded-ds-card border border-border bg-card p-3 shadow-ds-card sm:flex-row sm:flex-wrap sm:items-center",
         className,
       )}
     >
-      <div className="flex flex-col gap-2 rounded-ds-photo bg-muted p-2 sm:flex-row sm:flex-wrap sm:items-center">
-        {children}
-        {hasFilters && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => router.replace(pathname, { scroll: false })}
-            className="h-11 rounded-full border-transparent bg-card px-4 shadow-ds-pill hover:bg-accent"
-          >
-            <X className="size-3.5" />
-            Clear filters
-          </Button>
-        )}
-      </div>
+      {children}
+      {hasFilters && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => router.replace(pathname, { scroll: false })}
+          className="h-11 rounded-ds-control px-4"
+        >
+          <X className="size-3.5" />
+          Clear filters
+        </Button>
+      )}
     </div>
   );
 }

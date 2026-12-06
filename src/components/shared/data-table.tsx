@@ -177,7 +177,7 @@ function PageLink({
   children: React.ReactNode;
 }) {
   const classes =
-    "inline-flex size-9 items-center justify-center rounded-full border border-border bg-card shadow-ds-card transition-colors";
+    "inline-flex size-9 items-center justify-center rounded-ds-control border border-border bg-card shadow-ds-card transition-colors";
 
   if (disabled) {
     return (

@@ -11,5 +11,5 @@ export type Tone = keyof typeof tones;
 export const toneClass = (tone: Tone) => tones[tone];
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: string }) {
-  return <span className={cn("inline-flex items-center rounded-md px-2 py-1 text-xs font-medium leading-none", tones[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center rounded-ds-control px-2 py-1 text-xs font-medium leading-none", tones[tone])}>{children}</span>;
 }

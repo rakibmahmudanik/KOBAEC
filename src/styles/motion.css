@@ -1,7 +1,7 @@
 /* KOBAEC motion. Uses translate/scale so it does not clash with existing transforms. */
 :root {
-  --m-fast: 150ms; --m-base: 250ms; --m-slow: 450ms;
-  --m-distance: 12px; --m-step: 70ms;
+  --m-fast: 150ms; --m-base: 250ms; --m-slow: 550ms;
+  --m-distance: 16px; --m-step: 90ms;
   --m-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
@@ -43,10 +43,75 @@
 /* Sideways travel would cause overflow on small screens */
 @media (max-width: 767px) { .m-left, .m-right { --m-x: 0px; --m-y: var(--m-distance); } }
 
+/* Keep AOS travel distances visibly smooth yet restrained for a corporate tone. */
+[data-aos="fade-up"] { transform: translate3d(0, 20px, 0); }
+[data-aos="fade-down"] { transform: translate3d(0, -16px, 0); }
+[data-aos="fade-right"] { transform: translate3d(-20px, 0, 0); }
+[data-aos="fade-left"] { transform: translate3d(20px, 0, 0); }
+[data-aos="zoom-in"] { transform: scale(0.96); }
+[data-aos="zoom-in-up"] { transform: translate3d(0, 16px, 0) scale(0.96); }
+
+/* Sideways AOS travel becomes vertical fade-up on narrow screens to prevent overflow. */
+@media (max-width: 767px) {
+  [data-aos="fade-right"],
+  [data-aos="fade-left"] { transform: translate3d(0, 16px, 0); }
+}
+
+@keyframes kb-seal-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes kb-seal-draw {
+  0% { stroke-dashoffset: 1; fill-opacity: 0; }
+  65% { stroke-dashoffset: 0; fill-opacity: 0.4; }
+  100% { stroke-dashoffset: 0; fill-opacity: 1; }
+}
+@keyframes kb-seal-ring-draw {
+  from { stroke-dashoffset: 1; opacity: 0; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes kb-seal-text-in {
+  from { opacity: 0; transform: rotate(-28deg) scale(0.92); }
+  to { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+@keyframes kb-seal-logo-in {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+.kb-seal-spin {
+  animation: kb-seal-spin 38s linear infinite;
+  transform-origin: center;
+}
+.kb-seal-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: kb-seal-draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s backwards;
+}
+.kb-seal-ring-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: kb-seal-ring-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
+}
+.kb-seal-text-in {
+  transform-box: view-box;
+  transform-origin: 150px 150px;
+  animation: kb-seal-text-in 1s cubic-bezier(0.22, 1, 0.36, 1) 0.85s backwards;
+}
+.kb-seal-logo-in {
+  animation: kb-seal-logo-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) 1.05s backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .m-in, .m-stagger > *, [data-m], .m-slide-right[open] { animation: none !important; }
+  .m-in, .m-stagger > *, [data-m], .m-slide-right[open],
+  .kb-seal-spin, .kb-seal-draw, .kb-seal-ring-draw, .kb-seal-text-in, .kb-seal-logo-in {
+    animation: none !important;
+  }
   .m-collapse, .m-lift { transition: none; }
   .m-lift:hover { translate: none; }
   [data-m="hidden"] { opacity: 1; translate: none; scale: none; }
+  [data-aos] { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
-@media print { [data-m="hidden"] { opacity: 1; translate: none; scale: none; } }
+@media print {
+  [data-m="hidden"] { opacity: 1; translate: none; scale: none; }
+  [data-aos] { opacity: 1 !important; transform: none !important; }
+}

@@ -39,11 +39,11 @@ const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed z-50 border border-border bg-card shadow-lg",
+        "fixed z-50 border border-border bg-card shadow-ds-lift",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
         side === "center"
-          ? "left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-xl data-[state=open]:zoom-in-95"
+          ? "left-1/2 top-1/2 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-ds-card data-[state=open]:zoom-in-95"
           : "inset-y-0 right-0 w-full max-w-xl overflow-y-auto data-[state=open]:slide-in-from-right",
         className,
       )}

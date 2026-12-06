@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { SearchInput, FilterSelect, FilterBar } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
+import { AosInit } from "@/components/motion/aos-init";
 import { isPublicImageUrl } from "@/lib/public-media";
 import { pageMetadata } from "@/lib/seo/metadata";
 
@@ -32,6 +33,42 @@ const getListedCities = unstable_cache(
       orderBy: { city: "asc" },
     }),
   ["public-member-cities"],
+  { revalidate: 120, tags: ["members"] },
+);
+
+const getDefaultMembersPage = unstable_cache(
+  async () => {
+    const where: Prisma.AgencyWhereInput = {
+      deletedAt: null,
+      isPubliclyListed: true,
+      membershipId: { not: null },
+      status: { in: ["ACTIVE", "SUSPENDED", "EXPIRED"] },
+    };
+
+    const [agencies, total] = await Promise.all([
+      prisma.agency.findMany({
+        where,
+        orderBy: [{ status: "asc" }, { name: "asc" }],
+        take: PAGE_SIZE,
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          city: true,
+          membershipId: true,
+          status: true,
+          standingStatus: true,
+          memberSince: true,
+          website: true,
+          logoUrl: true,
+        },
+      }),
+      prisma.agency.count({ where }),
+    ]);
+
+    return { agencies, total };
+  },
+  ["public-members-page-1"],
   { revalidate: 120, tags: ["members"] },
 );
 
@@ -72,26 +109,30 @@ export default async function MembersDirectoryPage({
 
   const hasFilter = Boolean(params.status || params.city || params.q);
 
-  const [agencies, total, totalListedCount, cityRows] = await Promise.all([
-    prisma.agency.findMany({
-      where,
-      orderBy: [{ status: "asc" }, { name: "asc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        city: true,
-        membershipId: true,
-        status: true,
-        standingStatus: true,
-        memberSince: true,
-        website: true,
-        logoUrl: true,
-      },
-    }),
-    prisma.agency.count({ where }),
+  const [listResult, totalListedCount, cityRows] = await Promise.all([
+    !hasFilter && page === 1
+      ? getDefaultMembersPage()
+      : Promise.all([
+          prisma.agency.findMany({
+            where,
+            orderBy: [{ status: "asc" }, { name: "asc" }],
+            skip: (page - 1) * PAGE_SIZE,
+            take: PAGE_SIZE,
+            select: {
+              id: true,
+              slug: true,
+              name: true,
+              city: true,
+              membershipId: true,
+              status: true,
+              standingStatus: true,
+              memberSince: true,
+              website: true,
+              logoUrl: true,
+            },
+          }),
+          prisma.agency.count({ where }),
+        ]).then(([agencies, total]) => ({ agencies, total })),
     hasFilter
       ? prisma.agency.count({
           where: {
@@ -105,10 +146,12 @@ export default async function MembersDirectoryPage({
     getListedCities(),
   ]);
 
+  const { agencies, total } = listResult;
   const totalListed = totalListedCount ?? total;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <AosInit />
       <SectionHeading
         eyebrow="Official directory"
         title="KOBAEC member agencies"
@@ -166,29 +209,35 @@ export default async function MembersDirectoryPage({
           </div>
 
           <CardGrid min="18rem">
-            {agencies.map((agency) => {
+            {agencies.map((agency, i) => {
               const standingKey =
                 agency.status === "ACTIVE"
                   ? agency.standingStatus
                   : "ATTENTION_REQUIRED";
 
               return (
-                <AgencyCard
+                <div
                   key={agency.id}
-                  name={agency.name}
-                  city={agency.city}
-                  membershipId={agency.membershipId ?? "—"}
-                  href={`/members/${agency.slug}`}
-                  status={getStatusPresentation(agency.status)}
-                  standing={getStatusPresentation(standingKey)}
-                  verified={
-                    agency.status === "ACTIVE" &&
-                    agency.standingStatus === "GOOD_STANDING"
-                  }
-                  logoSrc={
-                    isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
-                  }
-                />
+                  data-aos="fade-up"
+                  data-aos-delay={(i % 3) * 100}
+                  className="h-full w-full"
+                >
+                  <AgencyCard
+                    name={agency.name}
+                    city={agency.city}
+                    membershipId={agency.membershipId ?? "—"}
+                    href={`/members/${agency.slug}`}
+                    status={getStatusPresentation(agency.status)}
+                    standing={getStatusPresentation(standingKey)}
+                    verified={
+                      agency.status === "ACTIVE" &&
+                      agency.standingStatus === "GOOD_STANDING"
+                    }
+                    logoSrc={
+                      isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
+                    }
+                  />
+                </div>
               );
             })}
           </CardGrid>
@@ -203,23 +252,21 @@ export default async function MembersDirectoryPage({
         </>
       )}
 
-      <div className="mt-12 rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
-        <div className="flex flex-col items-start gap-5 rounded-ds-photo bg-muted p-6 sm:flex-row sm:items-center">
-          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-card text-primary shadow-ds-card">
-            <ShieldCheck className="size-6" aria-hidden="true" />
-          </span>
-          <div className="flex-1">
-            <p className="font-semibold tracking-tight">Checking a specific agency?</p>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              The verification tool confirms membership status from the membership ID
-              alone — faster than browsing, and it works for agencies that have opted out
-              of public listing.
-            </p>
-          </div>
-          <ButtonLink href="/verify" variant="pill" icon="arrow">
-            Verify a membership ID
-          </ButtonLink>
+      <div className="mt-12 flex flex-col items-start gap-5 rounded-ds-card border border-border bg-card p-6 shadow-ds-card sm:flex-row sm:items-center">
+        <span className="grid size-12 shrink-0 place-items-center rounded-ds-control border border-border bg-muted/60 text-primary">
+          <ShieldCheck className="size-6" aria-hidden="true" />
+        </span>
+        <div className="flex-1">
+          <p className="font-semibold tracking-tight">Checking a specific agency?</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            The verification tool confirms membership status from the membership ID
+            alone — faster than browsing, and it works for agencies that have opted out
+            of public listing.
+          </p>
         </div>
+        <ButtonLink href="/verify" variant="secondary" icon="arrow">
+          Verify a membership ID
+        </ButtonLink>
       </div>
     </div>
   );

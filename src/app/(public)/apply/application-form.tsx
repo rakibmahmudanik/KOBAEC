@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 
 import {
   submitMembershipApplication,
@@ -20,7 +21,16 @@ import {
   TextareaField,
 } from "@/components/ds";
 import { DocumentReader } from "@/components/shared/document-reader";
-import { SignaturePad } from "@/components/shared/signature-pad";
+
+const SignaturePad = dynamic(
+  () => import("@/components/shared/signature-pad").then((m) => m.SignaturePad),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-44 w-full animate-pulse rounded-lg border border-border bg-muted" />
+    ),
+  },
+);
 
 const initialState: ActionState = { ok: false };
 

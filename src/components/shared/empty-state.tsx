@@ -25,7 +25,7 @@ export function EmptyState({
           className,
         )}
       >
-        <span className="mb-3 rounded-full bg-muted p-3 text-muted-foreground">
+        <span className="mb-3 grid size-10 place-items-center rounded-ds-control border border-border bg-muted text-muted-foreground">
           <Icon className="size-4" aria-hidden="true" />
         </span>
         <p className="text-base font-semibold">{title}</p>
@@ -42,22 +42,20 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift",
+        "flex flex-col items-center justify-center rounded-ds-card border border-border bg-card px-6 py-14 text-center shadow-ds-card",
         className,
       )}
     >
-      <div className="flex flex-col items-center justify-center rounded-ds-photo bg-muted px-6 py-14 text-center">
-        <span className="mb-4 grid size-12 place-items-center rounded-2xl bg-card text-primary shadow-ds-card">
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        <p className="text-base font-semibold">{title}</p>
-        {description && (
-          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        )}
-        {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
-      </div>
+      <span className="mb-4 grid size-12 place-items-center rounded-ds-control border border-border bg-muted/60 text-primary">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <p className="text-base font-semibold">{title}</p>
+      {description && (
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
+          {description}
+        </p>
+      )}
+      {action && <div className="mt-5 flex flex-wrap justify-center gap-3">{action}</div>}
     </div>
   );
 }

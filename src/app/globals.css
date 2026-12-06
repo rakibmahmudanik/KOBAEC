@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "aos/dist/aos.css";
 @import "../styles/motion.css";
 @import "../styles/ui-kit.css";
 @import "tw-animate-css";
@@ -36,10 +37,12 @@
   --color-info: oklch(0.6 0.12 240);
   --color-info-soft: oklch(0.95 0.03 240);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-serif-heading), Georgia, Cambria,
+    "Times New Roman", Times, serif;
 
-  --radius-card: 0.75rem;
+  --radius-card: 0.375rem;
 }
 
 /* Semantic surface tokens — defined light-first, then overridden. */
@@ -151,6 +154,10 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+
+  h1 {
+    font-family: var(--font-serif);
   }
 
   /* Visible focus for keyboard users, suppressed for pointer interaction. */

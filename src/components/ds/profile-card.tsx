@@ -50,13 +50,13 @@ export function ProfileCard({
   return (
     <article
       className={cn(
-        "ds-profile relative w-full max-w-80 rounded-ds-frame bg-background p-[7px] shadow-ds-lift transition-transform duration-150 ease-ds",
+        "ds-profile relative w-full max-w-80 overflow-hidden rounded-ds-card border border-border bg-card p-1.5 shadow-ds-card transition-shadow duration-150 ease-ds hover:shadow-ds-lift",
         className,
       )}
     >
       <div className="relative isolate flex aspect-[3/4.7] flex-col justify-end overflow-hidden rounded-ds-photo bg-muted">
         {status && (
-          <span className="absolute left-3 top-3 flex rounded-md bg-card">
+          <span className="absolute left-3 top-3 flex rounded-ds-control bg-card">
             <Badge tone={status.tone}>{status.label}</Badge>
           </span>
         )}
@@ -113,8 +113,8 @@ export function ProfileCard({
         >
           <Heading
             className={cn(
-              "line-clamp-2 font-semibold leading-tight tracking-tight",
-              compact ? "text-lg" : "text-[1.375rem]",
+              "line-clamp-2 font-bold leading-tight tracking-tight",
+              compact ? "text-[1.1875rem]" : "text-2xl",
             )}
           >
             {name}
@@ -134,38 +134,40 @@ export function ProfileCard({
               {description}
             </p>
           )}
-          <div
-            className={cn(
-              "flex min-h-10 items-center justify-between gap-2",
-              compact ? "mt-3.5" : "mt-5 min-h-11 gap-3",
-            )}
-          >
-            <ul
+          {(stats.length > 0 || action) && (
+            <div
               className={cn(
-                "flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-medium text-muted-foreground",
-                compact ? "text-xs" : "gap-4 text-sm",
+                "flex min-h-10 items-center justify-between gap-2",
+                compact ? "mt-3.5" : "mt-5 min-h-11 gap-3",
               )}
             >
-              {stats.map((s) => (
-                <li key={s.label} className="flex items-center gap-1.5 truncate">
-                  {s.icon}
-                  <span className="sr-only">{s.label}: </span>
-                  <span className="truncate">{s.value}</span>
-                </li>
-              ))}
-            </ul>
-            {action && (
-              <ButtonLink
-                href={action.href}
-                variant="pill"
-                size={compact ? "sm" : "md"}
-                icon={action.icon ?? "arrow"}
-                aria-label={`${action.label}: ${name}`}
+              <ul
+                className={cn(
+                  "flex min-w-0 flex-wrap gap-x-3 gap-y-1 font-medium text-muted-foreground",
+                  compact ? "text-xs" : "gap-4 text-sm",
+                )}
               >
-                {action.label}
-              </ButtonLink>
-            )}
-          </div>
+                {stats.map((s) => (
+                  <li key={s.label} className="flex items-center gap-1.5 truncate">
+                    {s.icon}
+                    <span className="sr-only">{s.label}: </span>
+                    <span className="truncate">{s.value}</span>
+                  </li>
+                ))}
+              </ul>
+              {action && (
+                <ButtonLink
+                  href={action.href}
+                  variant="pill"
+                  size={compact ? "sm" : "md"}
+                  icon={action.icon ?? "arrow"}
+                  aria-label={`${action.label}: ${name}`}
+                >
+                  {action.label}
+                </ButtonLink>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </article>

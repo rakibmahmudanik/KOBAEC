@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { AosInit } from "@/components/motion/aos-init";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
@@ -55,6 +56,7 @@ export default async function PublicPoliciesPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <AosInit />
       <SectionHeading
         eyebrow="Standards"
         title="KOBAEC policies and regulations"
@@ -68,14 +70,18 @@ export default async function PublicPoliciesPage() {
           description="Published policies will appear here."
         />
       ) : (
-        <div className="space-y-4">
+        <div data-aos="fade" className="space-y-4">
           {policies.map((policy) => {
             const current = policy.versions[0];
             return (
-              <Link key={policy.id} href={`/policies/${policy.slug}`} className="group block">
-                <Card className="transition-shadow group-hover:shadow-md">
+              <Link
+                key={policy.id}
+                href={`/policies/${policy.slug}`}
+                className="group block"
+              >
+                <Card className="transition-[box-shadow,border-color] group-hover:border-foreground/20 group-hover:shadow-ds-lift">
                   <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-100">
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-ds-control border border-border bg-muted/60 text-primary">
                       <ScrollText className="size-5" aria-hidden="true" />
                     </span>
 

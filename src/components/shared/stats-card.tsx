@@ -36,7 +36,7 @@ export function StatsCard({
     <Card
       className={cn(
         "p-5 transition-shadow",
-        href && "hover:shadow-md",
+        href && "hover:border-foreground/20 hover:shadow-ds-lift",
         className,
       )}
     >
@@ -69,7 +69,7 @@ export function StatsCard({
         </div>
 
         {Icon && (
-          <span className={cn("rounded-lg p-2", toneRing)}>
+          <span className={cn("rounded-ds-control p-2", toneRing)}>
             <Icon className="size-4" aria-hidden="true" />
           </span>
         )}
@@ -84,7 +84,7 @@ export function StatsCard({
   );
 
   return href ? (
-    <Link href={href} className="block focus-visible:rounded-xl">
+    <Link href={href} className="block focus-visible:rounded-ds-card">
       {body}
     </Link>
   ) : (

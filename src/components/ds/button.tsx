@@ -13,8 +13,8 @@ const variants = {
   secondary: "rounded-ds-control border border-border bg-card text-foreground shadow-ds-card hover:bg-accent",
   ghost: "rounded-ds-control text-foreground hover:bg-accent",
   danger: "rounded-ds-control bg-destructive text-destructive-foreground hover:opacity-90",
-  /** Floating pill used inside profile cards. */
-  pill: "rounded-full border border-border bg-card text-foreground shadow-ds-pill hover:bg-accent",
+  /** Compact secondary button used inside profile cards. */
+  pill: "rounded-ds-control border border-border bg-card text-foreground shadow-ds-card hover:bg-accent",
 } as const;
 
 const sizes = { sm: "h-9 px-3.5", md: "h-11 px-5", lg: "h-12 px-6 text-base" } as const;

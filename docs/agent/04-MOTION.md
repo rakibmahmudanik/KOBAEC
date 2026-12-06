@@ -51,4 +51,6 @@ Calm and short. Motion supports reading; it never delays it.
 - No loops, blinking, pulsing, bouncing, parallax, scroll hijacking, count-up or page transitions.
 - Suspended or error states get no celebratory motion.
 - Do not stack `Reveal` inside `Reveal`, or mix it with `m-lift` on the same element (wrap instead).
-- No animation library without approval.
+- Public pages use AOS (`aos`, imported in `globals.css` before `styles/motion.css`, initialized via `<AosInit />` inside pages that use `data-aos`) sparingly: `duration: 600`, `ease-out-quart`, `once: true`, `throttleDelay: 30`, subtle `16–20px` / `scale(0.96)` travel in `styles/motion.css`, per-card stagger only on primary card grids (stats `zoom-in`, value/member/committee cards `fade-up`), single container `fade` or opposing `fade-right`/`fade-left` on split blocks, static headings/CTAs, mobile vertical fallback on `<768px`, and disabled on `prefers-reduced-motion: reduce`.
+- **AOS 50ms rule**: `aos/dist/aos.css` only defines `duration` and `delay` selectors in exact `50ms` increments (`50, 100, 150, 200, ... 600`). Always use multiples of `50` (e.g. `0, 100, 200, 300`) — non-multiples fall back to `0s` and snap without animating.
+- Never put `data-aos` on the `h1`, hero text, main image or primary action on load.

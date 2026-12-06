@@ -1,5 +1,4 @@
 import Image from "next/image";
-import type { ReactNode } from "react";
 import { Badge, type Tone } from "./badge";
 import { ButtonLink } from "./button";
 import { cn } from "./cn";
@@ -20,45 +19,93 @@ export type AgencyCardProps = {
 };
 
 const BuildingIcon = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M6 21V5a2 2 0 012-2h8a2 2 0 012 2v16M6 12H4a1 1 0 00-1 1v8h18v-9a1 1 0 00-1-1h-2M10 7h4M10 11h4M10 15h4M10 21v-3h4v3" />
   </svg>
 );
 
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border py-2 first:border-t-0">
-    <dt className="whitespace-nowrap text-sm text-muted-foreground">{label}</dt>
-    <dd className="ml-auto text-right">{children}</dd>
-  </div>
-);
-
 export function AgencyCard({ name, city, membershipId, href, status, standing, verified, logoSrc, headingLevel: Heading = "h3", className }: AgencyCardProps) {
+  const words = name.trim().split(/\s+/);
+  const lastWord = words.pop() ?? name;
+  const leadingWords = words.join(" ");
+
   return (
-    <article className={cn("ds-agency flex h-full w-full min-w-0 max-w-sm flex-col rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift", className)}>
-      <div className="flex flex-1 flex-col rounded-ds-photo bg-muted p-5">
-        <div className="flex items-start justify-between gap-3">
-          <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-card text-primary shadow-ds-card">
-            {logoSrc ? <Image src={logoSrc} alt="" fill sizes="56px" className="object-contain p-2" /> : <BuildingIcon />}
-          </span>
-          <span className="flex [&>span]:rounded-full [&>span]:px-3 [&>span]:py-1.5"><Badge tone={status.tone}>{status.label}</Badge></span>
-        </div>
-
-        <Heading className="mt-5 line-clamp-2 text-[1.375rem] font-semibold leading-tight tracking-tight">
-          {name}
-          {verified && <span className="ml-2 inline-block align-[-0.125em]"><SealIcon title="Verified member in good standing" /></span>}
-        </Heading>
-        <p className="mt-1.5 flex items-center gap-1.5 text-[0.9375rem] text-muted-foreground"><PinIcon />{city}</p>
-
-        <div className="mt-auto pt-5">
-          <dl className="rounded-ds-card bg-card px-3.5 shadow-ds-card">
-            <Row label="Membership ID"><span className="whitespace-nowrap font-mono text-[0.8125rem] font-medium">{membershipId}</span></Row>
-            <Row label="Standing"><Badge tone={standing.tone}>{standing.label}</Badge></Row>
-          </dl>
-        </div>
+    <article
+      className={cn(
+        "ds-agency flex h-full w-full min-w-0 flex-col overflow-hidden rounded-ds-card border border-border bg-card p-1.5 shadow-ds-card hover:border-foreground/20 hover:shadow-ds-lift",
+        className,
+      )}
+    >
+      {/* Top framed inset logo showcase */}
+      <div className="relative flex h-36 w-full items-center justify-center overflow-hidden rounded-ds-photo bg-muted px-6 py-5 sm:h-40">
+        {logoSrc ? (
+          <Image
+            src={logoSrc}
+            alt={`${name} logo`}
+            fill
+            sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+            className="object-contain p-5"
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-2 text-muted-foreground">
+            <span className="grid size-14 place-items-center rounded-ds-control border border-border bg-card text-primary shadow-ds-card">
+              <BuildingIcon />
+            </span>
+          </div>
+        )}
       </div>
 
-      <div className="px-1 pt-[7px] pb-px">
-        <ButtonLink href={href} variant="pill" icon="arrow" className="w-full" aria-label={`View profile: ${name}`}>View profile</ButtonLink>
+      {/* White corporate card body */}
+      <div className="flex flex-1 flex-col bg-card px-3.5 pt-4 pb-3.5 sm:px-4 sm:pb-4">
+        <div className="flex items-start justify-between gap-3">
+          <Heading className="line-clamp-2 text-[1.1875rem] font-bold leading-snug tracking-tight text-foreground">
+            {verified ? (
+              <>
+                {leadingWords ? `${leadingWords} ` : null}
+                <span className="whitespace-nowrap">
+                  {lastWord}
+                  <span className="ml-1.5 inline-block align-[-0.125em]">
+                    <SealIcon title="Verified member in good standing" />
+                  </span>
+                </span>
+              </>
+            ) : (
+              name
+            )}
+          </Heading>
+          <span className="shrink-0 pt-0.5">
+            <Badge tone={status.tone}>{status.label}</Badge>
+          </span>
+        </div>
+
+        <p className="mt-1.5 flex items-center gap-1.5 text-[0.8125rem] font-medium text-muted-foreground">
+          <PinIcon />
+          <span>{city}</span>
+        </p>
+
+        <dl className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border/70 pt-3.5 text-[0.8125rem]">
+          <div className="flex items-baseline gap-1.5">
+            <dt className="font-medium text-muted-foreground">ID No:</dt>
+            <dd className="whitespace-nowrap font-mono text-xs font-semibold text-foreground">{membershipId}</dd>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <dt className="font-medium text-muted-foreground">Standing:</dt>
+            <dd><Badge tone={standing.tone}>{standing.label}</Badge></dd>
+          </div>
+        </dl>
+
+        <div className="mt-auto pt-5">
+          <ButtonLink
+            href={href}
+            variant="primary"
+            size="md"
+            icon="arrow"
+            className="w-full"
+            aria-label={`View profile: ${name}`}
+          >
+            View profile
+          </ButtonLink>
+        </div>
       </div>
     </article>
   );

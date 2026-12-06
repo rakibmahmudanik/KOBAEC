@@ -5,6 +5,7 @@ import {
   ScrollText,
   Scale,
   Building2,
+  MapPin,
   GraduationCap,
   FileCheck2,
   Gavel,
@@ -17,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { StatusBadge, getStatusPresentation } from "@/components/shared/status-badge";
 import { SectionHeading } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { OfficialSeal } from "@/components/shared/official-seal";
+import { AosInit } from "@/components/motion/aos-init";
 import { isPublicImageUrl } from "@/lib/public-media";
 import { getOrgProfile } from "@/lib/settings";
 import { JsonLd, organizationSchema } from "@/lib/seo/json-ld";
@@ -29,6 +32,20 @@ export const metadata = pageMetadata({
     "Association of verified Bangladeshi education consultancy agencies working on Korean university admissions and visa processing. Confirm live membership and standards.",
   path: "/",
 });
+
+// Human-centered summaries grounded in each published KOBAEC policy.
+const CORE_POLICY_COPY: Record<string, string> = {
+  CODE_OF_CONDUCT:
+    "Honest guidance, clear fees in writing, and genuine documents—putting every student's future first.",
+  STUDENT_RECRUITMENT:
+    "Transparent counselling, written service agreements, and zero false promises on admissions or visas.",
+  ADVERTISEMENT:
+    "Truthful public claims and clear pricing—no guaranteed-visa slogans or misleading success rates.",
+  COMPLAINT:
+    "A fair, confidential path for students, families, and universities to be heard with a written decision.",
+  DISCIPLINARY:
+    "Clear accountability when standards fall short—from formal warnings to public suspension or removal.",
+};
 
 // Homepage figures change when membership changes, not per request.
 export const revalidate = 300;
@@ -110,7 +127,7 @@ const getHomePageData = unstable_cache(
       prisma.executivePosition.findMany({
         where: { isActive: true, deletedAt: null },
         orderBy: { displayOrder: "asc" },
-        take: 4,
+        take: 5,
         select: {
           id: true,
           position: true,
@@ -152,87 +169,93 @@ export default async function HomePage() {
   } = await getHomePageData();
 
   const heroStats = [
-    { label: "Member agencies", value: totalMembers },
-    { label: "Active members", value: activeMembers },
-    { label: "Cities covered", value: citiesCount },
-    { label: "Published policies", value: publicPolicies.length },
+    { label: "Member agencies", value: totalMembers, icon: Building2 },
+    { label: "Active members", value: activeMembers, icon: ShieldCheck },
+    { label: "Cities covered", value: citiesCount, icon: MapPin },
+    { label: "Published policies", value: publicPolicies.length, icon: Scale },
   ].filter((stat) => stat.value > 0);
 
   return (
     <>
+      <AosInit />
       <JsonLd data={organizationSchema(org.email, "/kobaec-logo.png")} />
-      {/* ── Hero ───────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden border-b border-border bg-brand-900 text-white">
+      {/* ── Hero (light corporate surface + rotating official seal) ────── */}
+      <section className="relative overflow-hidden border-b border-border bg-card text-foreground">
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.35] dark:opacity-[0.14]"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 1px 1px, white 1px, transparent 0)",
-            backgroundSize: "32px 32px",
+              "radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0)",
+            backgroundSize: "28px 28px",
           }}
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <div className="max-w-4xl">
-            <Badge variant="outline" className="border-white/25 bg-white/10 text-white">
-              <ShieldCheck className="size-3" aria-hidden="true" />
-              Association of verified education consultancies
-            </Badge>
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="m-stagger lg:col-span-7 xl:col-span-8">
+              <h1 className="text-3xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+                Building trust, ethics and professional standards in Bangladesh–Korea
+                education consultancy
+              </h1>
 
-            <h1 className="mt-5 text-3xl font-bold leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl">
-              Building trust, ethics and professional standards in Bangladesh–Korea
-              education consultancy
-            </h1>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                KOBAEC brings Bangladeshi consultancy agencies working on Korean
+                university admission and visa processing under one set of published
+                standards — with verified membership, enforced policies and a formal
+                complaints process students and universities can rely on.
+              </p>
 
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-brand-100 sm:text-lg">
-              KOBAEC brings Bangladeshi consultancy agencies working on Korean
-              university admission and visa processing under one set of published
-              standards — with verified membership, enforced policies and a formal
-              complaints process students and universities can rely on.
-            </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <ButtonLink href="/members" variant="primary" size="lg">
+                  <Building2 className="size-4" aria-hidden="true" />
+                  View KOBAEC members
+                </ButtonLink>
+                <ButtonLink href="/verify" variant="secondary" size="lg">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  Verify an agency
+                </ButtonLink>
+                <ButtonLink href="/apply" variant="ghost" size="lg" icon="arrow">
+                  Apply for membership
+                </ButtonLink>
+              </div>
+            </div>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink
-                href="/members"
-                variant="primary"
-                size="lg"
-                className="bg-white text-brand-900 hover:bg-brand-50"
-              >
-                <Building2 className="size-4" aria-hidden="true" />
-                View KOBAEC members
-              </ButtonLink>
-              <ButtonLink
-                href="/verify"
-                variant="secondary"
-                size="lg"
-                className="border-white/30 bg-transparent text-white shadow-none hover:bg-white/10"
-              >
-                <ShieldCheck className="size-4" aria-hidden="true" />
-                Verify an agency
-              </ButtonLink>
-              <ButtonLink
-                href="/apply"
-                variant="ghost"
-                size="lg"
-                icon="arrow"
-                className="text-white hover:bg-white/10"
-              >
-                Apply for membership
-              </ButtonLink>
+            <div className="m-in m-fade flex justify-center lg:col-span-5 lg:justify-end xl:col-span-4">
+              <OfficialSeal
+                topText="KOBAEC OFFICIAL"
+                bottomText={
+                  totalMembers > 0
+                    ? `MEMBER NO · ${String(totalMembers).padStart(2, "0")}`
+                    : "MEMBER NO"
+                }
+              />
             </div>
           </div>
-
-          {/* Live association figures (hidden automatically if all are zero) */}
-          {heroStats.length > 0 && (
-            <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-ds-card border border-white/15 bg-white/10 sm:grid-cols-4">
-              {heroStats.map((stat) => (
-                <HeroStat key={stat.label} label={stat.label} value={stat.value} />
-              ))}
-            </dl>
-          )}
         </div>
       </section>
+
+      {/* ── Live association figures (dark band with light corporate stats card) ─ */}
+      {heroStats.length > 0 && (
+        <section
+          aria-label="Association figures"
+          className="border-b border-brand-800 bg-brand-900 py-12 sm:py-16 lg:py-20"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <dl className="grid grid-cols-2 overflow-hidden rounded-ds-card border border-border bg-card shadow-ds-lift lg:grid-cols-4">
+              {heroStats.map((stat, i) => (
+                <AssociationStat
+                  key={stat.label}
+                  label={stat.label}
+                  value={stat.value}
+                  icon={stat.icon}
+                  delay={i * 100}
+                />
+              ))}
+            </dl>
+          </div>
+        </section>
+      )}
 
       {/* ── Why KOBAEC exists ──────────────────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
@@ -247,16 +270,19 @@ export default async function HomePage() {
             icon={ScrollText}
             title="Published standards"
             body="Every member agency accepts a written code of conduct, recruitment policy and advertising policy. Each acceptance is recorded against the exact policy version, with a timestamp."
+            delay={0}
           />
           <ValueCard
             icon={ShieldCheck}
             title="Verifiable membership"
             body="Any student, parent or university can confirm an agency's membership ID, current status and good-standing in seconds — before any money changes hands."
+            delay={100}
           />
           <ValueCard
             icon={Gavel}
             title="Real consequences"
             body="Complaints follow a formal process: investigation, evidence, hearing, decision. Outcomes range from a notice to suspension or termination of membership, and are permanently recorded."
+            delay={200}
           />
         </div>
       </section>
@@ -284,23 +310,29 @@ export default async function HomePage() {
           ) : (
             <>
               <CardGrid min="18rem">
-                {latestMembers.map((agency) => (
-                  <AgencyCard
+                {latestMembers.map((agency, i) => (
+                  <div
                     key={agency.id}
-                    name={agency.name}
-                    city={agency.city}
-                    membershipId={agency.membershipId ?? "—"}
-                    href={`/members/${agency.slug}`}
-                    status={getStatusPresentation(agency.status)}
-                    standing={getStatusPresentation(agency.standingStatus)}
-                    verified={
-                      agency.status === "ACTIVE" &&
-                      agency.standingStatus === "GOOD_STANDING"
-                    }
-                    logoSrc={
-                      isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
-                    }
-                  />
+                    data-aos="fade-up"
+                    data-aos-delay={(i % 3) * 100}
+                    className="h-full w-full"
+                  >
+                    <AgencyCard
+                      name={agency.name}
+                      city={agency.city}
+                      membershipId={agency.membershipId ?? "—"}
+                      href={`/members/${agency.slug}`}
+                      status={getStatusPresentation(agency.status)}
+                      standing={getStatusPresentation(agency.standingStatus)}
+                      verified={
+                        agency.status === "ACTIVE" &&
+                        agency.standingStatus === "GOOD_STANDING"
+                      }
+                      logoSrc={
+                        isPublicImageUrl(agency.logoUrl) ? agency.logoUrl : undefined
+                      }
+                    />
+                  </div>
                 ))}
               </CardGrid>
 
@@ -315,13 +347,16 @@ export default async function HomePage() {
       </section>
 
       {/* ── News + policies ────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section className="mx-auto max-w-7xl overflow-x-clip px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-2">
-          <div>
+          <div data-aos="fade-right">
             <div className="mb-5 flex items-end justify-between">
-              <h2 className="text-xl font-semibold tracking-tight">Latest news & notices</h2>
+              <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">
+                Latest news & notices
+              </h2>
               <Link
                 href="/news"
+                prefetch={false}
                 className="text-sm font-medium text-primary hover:underline"
               >
                 All news
@@ -334,21 +369,21 @@ export default async function HomePage() {
               <ul className="space-y-3">
                 {latestNews.map((item) => (
                   <li key={item.id}>
-                    <Link href={`/news/${item.slug}`} className="group block">
-                      <Card className="transition-shadow group-hover:shadow-ds-lift">
-                        <CardContent className="p-4">
+                    <Link href={`/news/${item.slug}`} prefetch={false} className="group block">
+                      <Card className="transition-[box-shadow,border-color] group-hover:border-foreground/20 group-hover:shadow-ds-lift">
+                        <CardContent className="p-4 sm:p-5">
                           <div className="flex flex-wrap items-center gap-2">
                             <StatusBadge status={item.priority} />
                             <Badge variant="outline">{humanizeEnum(item.category)}</Badge>
-                            <span className="ml-auto text-xs text-muted-foreground">
+                            <span className="ml-auto text-xs font-medium text-muted-foreground">
                               {formatDate(item.publishedAt)}
                             </span>
                           </div>
-                          <p className="mt-2 font-medium leading-snug group-hover:text-primary">
+                          <p className="mt-2.5 text-[1.0625rem] font-bold leading-snug tracking-tight text-foreground group-hover:text-primary">
                             {item.title}
                           </p>
                           {item.summary && (
-                            <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                               {item.summary}
                             </p>
                           )}
@@ -361,11 +396,14 @@ export default async function HomePage() {
             )}
           </div>
 
-          <div>
+          <div data-aos="fade-left" data-aos-delay="100">
             <div className="mb-5 flex items-end justify-between">
-              <h2 className="text-xl font-semibold tracking-tight">Core policies</h2>
+              <h2 className="font-serif text-2xl font-bold tracking-tight sm:text-3xl">
+                Core policies
+              </h2>
               <Link
                 href="/policies"
+                prefetch={false}
                 className="text-sm font-medium text-primary hover:underline"
               >
                 All policies
@@ -378,18 +416,19 @@ export default async function HomePage() {
               <ul className="grid gap-3 sm:grid-cols-2">
                 {publicPolicies.map((policy) => (
                   <li key={policy.id}>
-                    <Link href={`/policies/${policy.slug}`} className="group block h-full">
-                      <Card className="h-full transition-shadow group-hover:shadow-ds-lift">
-                        <CardContent className="p-4">
-                          <Scale
-                            className="mb-2 size-4 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <p className="text-sm font-medium leading-snug group-hover:text-primary">
+                    <Link href={`/policies/${policy.slug}`} prefetch={false} className="group block h-full">
+                      <Card className="h-full transition-[box-shadow,border-color] group-hover:border-foreground/20 group-hover:shadow-ds-lift">
+                        <CardContent className="p-4 sm:p-5">
+                          <span className="mb-3 flex size-8 items-center justify-center rounded-ds-control border border-border bg-muted/60 text-primary">
+                            <Scale className="size-4" aria-hidden="true" />
+                          </span>
+                          <p className="text-base font-bold leading-snug tracking-tight text-foreground group-hover:text-primary">
                             {policy.title}
                           </p>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {humanizeEnum(policy.category)}
+                          <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-muted-foreground">
+                            {CORE_POLICY_COPY[policy.category] ??
+                              policy.summary ??
+                              humanizeEnum(policy.category)}
                           </p>
                         </CardContent>
                       </Card>
@@ -412,27 +451,30 @@ export default async function HomePage() {
               description="The elected committee responsible for policy, membership decisions and disciplinary matters."
             />
 
-            <CardGrid min="15rem">
-              {executives.map((exec) => (
-                <ProfileCard
+            <div className="grid grid-cols-1 justify-items-center gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:items-start lg:gap-4">
+              {executives.map((exec, i) => (
+                <div
                   key={exec.id}
-                  headingLevel="h3"
-                  name={exec.user.name}
-                  description={exec.title ?? humanizeEnum(exec.position)}
-                  image={
-                    isPublicImageUrl(exec.photoUrl)
-                      ? { src: exec.photoUrl, alt: exec.user.name }
-                      : undefined
-                  }
-                  verified
-                  verifiedLabel="Current executive committee member"
-                  action={{
-                    href: `/executive-committee#${exec.id}`,
-                    label: "Profile",
-                  }}
-                />
+                  data-aos="fade-up"
+                  data-aos-delay={i * 100}
+                  className="flex w-full justify-center"
+                >
+                  <ProfileCard
+                    headingLevel="h3"
+                    compact
+                    name={exec.user.name}
+                    description={exec.title ?? humanizeEnum(exec.position)}
+                    image={
+                      isPublicImageUrl(exec.photoUrl)
+                        ? { src: exec.photoUrl, alt: exec.user.name }
+                        : undefined
+                    }
+                    verified
+                    verifiedLabel="Current executive committee member"
+                  />
+                </div>
               ))}
-            </CardGrid>
+            </div>
 
             <div className="mt-8 text-center">
               <ButtonLink href="/executive-committee" variant="secondary" size="sm">
@@ -445,10 +487,13 @@ export default async function HomePage() {
 
       {/* ── Membership CTA ─────────────────────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
-          <div className="grid overflow-hidden rounded-ds-photo bg-muted lg:grid-cols-5">
+        <div
+          data-aos="fade"
+          className="overflow-hidden rounded-ds-card border border-border bg-card shadow-ds-card"
+        >
+          <div className="grid lg:grid-cols-5">
             <div className="p-8 lg:col-span-3 lg:p-10">
-              <h2 className="text-2xl font-semibold tracking-tight">
+              <h2 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
                 Apply for KOBAEC membership
               </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -483,7 +528,7 @@ export default async function HomePage() {
                 <ButtonLink href="/apply" variant="primary" icon="arrow">
                   Start an application
                 </ButtonLink>
-                <ButtonLink href="/policies" variant="pill">
+                <ButtonLink href="/policies" variant="secondary">
                   Read the standards first
                 </ButtonLink>
               </div>
@@ -519,11 +564,34 @@ export default async function HomePage() {
   );
 }
 
-function HeroStat({ label, value }: { label: string; value: number }) {
+function AssociationStat({
+  label,
+  value,
+  icon: Icon,
+  delay = 0,
+}: {
+  label: string;
+  value: number;
+  icon: React.ElementType;
+  delay?: number;
+}) {
   return (
-    <div className="bg-brand-900 p-5">
-      <dt className="text-xs uppercase tracking-wide text-brand-300">{label}</dt>
-      <dd className="mt-1 text-3xl font-bold tabular-nums">{value}</dd>
+    <div className="border-b border-r border-border bg-card px-6 py-10 text-center even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0 sm:px-8 sm:py-12 lg:border-b-0 lg:even:border-r lg:last:border-r-0">
+      <div
+        data-aos="zoom-in"
+        data-aos-delay={delay}
+        className="flex flex-col items-center justify-center"
+      >
+        <span className="order-1 grid size-11 shrink-0 place-items-center rounded-ds-control border border-border bg-muted/60 text-primary">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+        <dt className="order-3 mt-3 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground sm:text-sm">
+          {label}
+        </dt>
+        <dd className="order-2 mt-4 text-5xl font-bold leading-none tabular-nums tracking-tight text-foreground sm:text-6xl">
+          {value}
+        </dd>
+      </div>
     </div>
   );
 }
@@ -532,20 +600,24 @@ function ValueCard({
   icon: Icon,
   title,
   body,
+  delay = 0,
 }: {
   icon: React.ElementType;
   title: string;
   body: string;
+  delay?: number;
 }) {
   return (
-    <div className="flex h-full flex-col rounded-ds-frame border border-border bg-card p-[7px] shadow-ds-lift">
-      <div className="flex-1 rounded-ds-photo bg-muted p-6">
-        <span className="mb-5 grid size-12 place-items-center rounded-2xl bg-card text-primary shadow-ds-card">
-          <Icon className="size-5" aria-hidden="true" />
-        </span>
-        <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
-      </div>
+    <div
+      data-aos="fade-up"
+      data-aos-delay={delay}
+      className="flex h-full flex-col rounded-ds-card border border-border bg-card p-6 shadow-ds-card"
+    >
+      <span className="mb-4 grid size-11 place-items-center rounded-ds-control border border-border bg-muted/60 text-primary">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <h3 className="text-lg font-bold tracking-tight text-foreground">{title}</h3>
+      <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-muted-foreground">{body}</p>
     </div>
   );
 }
@@ -563,15 +635,15 @@ function ApplyStep({
 }) {
   return (
     <li className="flex gap-3.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-card text-sm font-semibold text-primary shadow-ds-card">
+      <span className="grid size-8 shrink-0 place-items-center rounded-ds-control border border-border bg-muted/60 text-sm font-semibold text-primary">
         {n}
       </span>
       <div>
-        <p className="flex items-center gap-1.5 text-sm font-medium">
-          <Icon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <p className="flex items-center gap-1.5 text-[0.9375rem] font-bold text-foreground">
+          <Icon className="size-4 text-primary" aria-hidden="true" />
           {title}
         </p>
-        <p className="mt-0.5 text-sm text-muted-foreground">{body}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{body}</p>
       </div>
     </li>
   );

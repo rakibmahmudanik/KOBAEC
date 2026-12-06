@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { Megaphone, Pin } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 
@@ -10,6 +11,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterSelect, FilterBar, SearchInput } from "@/components/shared/filter-bar";
 import { Pagination } from "@/components/shared/data-table";
+import { AosInit } from "@/components/motion/aos-init";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { formatDate, humanizeEnum } from "@/lib/utils";
 
@@ -24,6 +26,39 @@ export const revalidate = 300;
 
 const PAGE_SIZE = 10;
 
+const getDefaultNewsPage = unstable_cache(
+  async () => {
+    const where: Prisma.AnnouncementWhereInput = {
+      deletedAt: null,
+      isPublic: true,
+      publishedAt: { not: null, lte: new Date() },
+    };
+
+    const [items, total] = await Promise.all([
+      prisma.announcement.findMany({
+        where,
+        orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
+        take: PAGE_SIZE,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          summary: true,
+          priority: true,
+          category: true,
+          publishedAt: true,
+          isPinned: true,
+        },
+      }),
+      prisma.announcement.count({ where }),
+    ]);
+
+    return { items, total };
+  },
+  ["public-news-page-1"],
+  { revalidate: 300, tags: ["announcements"] },
+);
+
 export default async function NewsPage({
   searchParams,
 }: {
@@ -31,6 +66,7 @@ export default async function NewsPage({
 }) {
   const params = await searchParams;
   const page = Math.max(1, Number(params.page) || 1);
+  const hasFilter = Boolean(params.q || params.category);
 
   const where: Prisma.AnnouncementWhereInput = {
     deletedAt: null,
@@ -49,28 +85,32 @@ export default async function NewsPage({
       : {}),
   };
 
-  const [items, total] = await Promise.all([
-    prisma.announcement.findMany({
-      where,
-      orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      select: {
-        id: true,
-        slug: true,
-        title: true,
-        summary: true,
-        priority: true,
-        category: true,
-        publishedAt: true,
-        isPinned: true,
-      },
-    }),
-    prisma.announcement.count({ where }),
-  ]);
+  const { items, total } =
+    !hasFilter && page === 1
+      ? await getDefaultNewsPage()
+      : await Promise.all([
+          prisma.announcement.findMany({
+            where,
+            orderBy: [{ isPinned: "desc" }, { publishedAt: "desc" }],
+            skip: (page - 1) * PAGE_SIZE,
+            take: PAGE_SIZE,
+            select: {
+              id: true,
+              slug: true,
+              title: true,
+              summary: true,
+              priority: true,
+              category: true,
+              publishedAt: true,
+              isPinned: true,
+            },
+          }),
+          prisma.announcement.count({ where }),
+        ]).then(([rows, count]) => ({ items: rows, total: count }));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+      <AosInit />
       <SectionHeading
         eyebrow="News"
         title="Announcements and notices"
@@ -103,11 +143,11 @@ export default async function NewsPage({
         />
       ) : (
         <>
-          <ul className="space-y-4">
+          <ul data-aos="fade" className="space-y-4">
             {items.map((item) => (
               <li key={item.id}>
-                <Link href={`/news/${item.slug}`} className="group block">
-                  <Card className="transition-shadow group-hover:shadow-md">
+                <Link href={`/news/${item.slug}`} prefetch={false} className="group block">
+                  <Card className="transition-[box-shadow,border-color] group-hover:border-foreground/20 group-hover:shadow-ds-lift">
                     <CardContent className="p-6">
                       <div className="flex flex-wrap items-center gap-2">
                         {item.isPinned && (
